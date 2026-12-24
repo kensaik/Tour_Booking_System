@@ -13,6 +13,9 @@ until mysqladmin ping -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -p"${DB_PA
 done
 echo "[entrypoint] MySQL is up."
 
+echo "[entrypoint] creating any missing tables..."
+python -c "from src import create_app; from src.extensions import db; create_app().app_context().push(); db.create_all()"
+
 mkdir -p "$(dirname "${SEED_MARKER}")"
 if [ ! -f "${SEED_MARKER}" ]; then
     echo "[entrypoint] first boot detected — running database/seed.py"

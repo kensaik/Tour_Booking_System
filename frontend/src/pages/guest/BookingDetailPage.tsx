@@ -1,14 +1,5 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  MapPin,
-  Calendar,
-  Users,
-  CreditCard,
-  ShieldCheck,
-  Printer,
-  Download,
-} from "lucide-react";
+import { ArrowLeft, MapPin, Calendar, Users, CreditCard, Printer } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { GuestService } from "@/services/guest.service";
 import { formatPrice, formatDate } from "@/lib/format";
@@ -40,7 +31,7 @@ export default function BookingDetailPage() {
   return (
     <div className="min-h-screen pt-20 pb-16 bg-surface-container-low">
       <div className="max-w-[1000px] mx-auto px-4 md:px-8 py-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6 print:hidden">
           <Link
             to="/my-trips"
             className="inline-flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors"
@@ -48,16 +39,13 @@ export default function BookingDetailPage() {
             <ArrowLeft className="w-4 h-4" />
             Quay lại danh sách
           </Link>
-          <div className="flex gap-2">
-            <button className="flex items-center gap-2 px-4 py-2 border border-outline-variant rounded-lg hover:bg-white transition-colors text-sm font-medium">
-              <Printer className="w-4 h-4" />
-              In vé
-            </button>
-            <button className="flex items-center gap-2 px-4 py-2 border border-outline-variant rounded-lg hover:bg-white transition-colors text-sm font-medium">
-              <Download className="w-4 h-4" />
-              Tải hóa đơn
-            </button>
-          </div>
+          <button
+            onClick={() => window.print()}
+            className="flex items-center gap-2 px-4 py-2 border border-outline-variant rounded-lg hover:bg-white transition-colors text-sm font-medium"
+          >
+            <Printer className="w-4 h-4" />
+            In đơn đặt tour
+          </button>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -147,19 +135,14 @@ export default function BookingDetailPage() {
               {canPayBooking(booking) && (
                 <button
                   onClick={() => navigate("/checkout", { state: resumeCheckoutState(booking) })}
-                  className="w-full bg-primary hover:bg-primary-container text-white font-semibold py-3 rounded-lg transition-colors mb-4"
+                  className="w-full bg-primary hover:bg-primary-container text-white font-semibold py-3 rounded-lg transition-colors print:hidden"
                 >
                   Thanh toán ngay
                 </button>
               )}
-
-              <div className="flex items-center gap-2 p-3 bg-green-50 text-green-700 rounded-lg text-xs">
-                <ShieldCheck className="w-4 h-4" />
-                <span>Giao dịch được bảo mật bởi TourGo</span>
-              </div>
             </div>
 
-            <div className="bg-primary/5 border border-primary/20 rounded-xl p-6">
+            <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 print:hidden">
               <h3 className="font-bold text-primary mb-2 flex items-center gap-2">
                 <CreditCard className="w-4 h-4" /> Hỗ trợ khách hàng
               </h3>

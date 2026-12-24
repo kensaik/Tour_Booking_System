@@ -6,8 +6,6 @@ import { queryClient } from "../lib/queryClient";
 interface CompanyProfile {
   company_name?: string;
   description?: string;
-  phone?: string;
-  address?: string;
   is_approved?: boolean;
 }
 

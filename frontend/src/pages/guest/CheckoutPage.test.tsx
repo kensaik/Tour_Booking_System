@@ -164,7 +164,9 @@ describe("CheckoutPage paying for an existing booking", () => {
     expect(screen.queryByPlaceholderText(/nhập họ và tên/i)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^thanh toán$/i }));
-    await user.click(screen.getByRole("button", { name: /tôi đã thanh toán thành công/i }));
+    expect(screen.getByText(/không có khoản tiền nào bị trừ/i)).toBeInTheDocument();
+    expect(screen.queryByText(/số tài khoản/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /xác nhận thanh toán thử/i }));
 
     expect(await screen.findByText(/đặt tour thành công/i)).toBeInTheDocument();
     expect(GuestService.createPayment).toHaveBeenCalledWith(42, 1000000, "vnpay");

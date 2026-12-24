@@ -1,6 +1,11 @@
 import api from "./api";
 
 export const CompanyService = {
+  updateProfile: async (data: { company_name: string; description: string }) => {
+    const response = await api.put("/company/profile", data);
+    return response.data;
+  },
+
   getMyTours: async () => {
     const response = await api.get("/company/tours");
     return response.data;

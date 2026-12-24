@@ -10,6 +10,7 @@ import { useAuthStore } from "@/stores/authStore";
 import LoadingState from "@/components/ui/LoadingState";
 import ErrorState from "@/components/ui/ErrorState";
 import EmptyState from "@/components/ui/EmptyState";
+import TourImage from "@/components/ui/TourImage";
 
 interface Booking {
   id: number;
@@ -85,13 +86,10 @@ export default function MyTripsPage() {
                 >
                   <div className="flex flex-col md:flex-row">
                     <div className="relative w-full md:w-64 h-48 md:h-auto flex-shrink-0 bg-slate-200">
-                      <img
-                        src={
-                          booking.tour?.image_url ||
-                          "https://images.unsplash.com/photo-1528127269322-539801943592?w=400&h=300&fit=crop"
-                        }
-                        alt={booking.tour?.name}
-                        className="w-full h-full object-cover"
+                      <TourImage
+                        src={booking.tour?.image_url}
+                        alt={booking.tour?.name ?? "Tour"}
+                        className="w-full h-full"
                       />
                       <div className="absolute top-3 left-3">
                         <StatusBadge
@@ -174,13 +172,10 @@ export default function MyTripsPage() {
                   className="bg-surface-container-lowest rounded-xl overflow-hidden tour-card-shadow opacity-75"
                 >
                   <div className="relative h-40 bg-slate-200">
-                    <img
-                      src={
-                        booking.tour?.image_url ||
-                        "https://images.unsplash.com/photo-1528127269322-539801943592?w=400&h=300&fit=crop"
-                      }
-                      alt={booking.tour?.name}
-                      className="w-full h-full object-cover grayscale"
+                    <TourImage
+                      src={booking.tour?.image_url}
+                      alt={booking.tour?.name ?? "Tour"}
+                      className="w-full h-full grayscale"
                     />
                     <div className="absolute top-3 left-3">
                       <StatusBadge

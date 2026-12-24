@@ -4,9 +4,28 @@ from src.constants import BookingStatus
 from src.extensions import db
 from src.models.booking import Booking
 from src.models.tour import Departure, Destination, Tour, TourItinerary
+from src.models.user import CompanyProfile
 
 
 class CompanyService:
+    @staticmethod
+    def update_profile(company_id, data):
+        data = data if isinstance(data, dict) else {}
+        company_name = data.get("company_name")
+        description = data.get("description", "")
+        if not isinstance(company_name, str) or not company_name.strip():
+            return {"error": "Vui lòng nhập tên công ty", "status": 400}
+        if len(company_name.strip()) > 150:
+            return {"error": "Tên công ty tối đa 150 ký tự", "status": 400}
+        if not isinstance(description, str):
+            return {"error": "Giới thiệu công ty không hợp lệ", "status": 400}
+
+        profile = db.session.get(CompanyProfile, company_id)
+        profile.company_name = company_name.strip()
+        profile.description = description.strip()
+        db.session.commit()
+        return {"profile": profile, "status": 200}
+
     @staticmethod
     def get_my_tours(company_id):
         return Tour.query.filter_by(company_id=company_id).all()

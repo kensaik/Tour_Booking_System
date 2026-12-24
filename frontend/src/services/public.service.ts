@@ -20,4 +20,9 @@ export const PublicService = {
     const response = await api.get(`/public/tours/${id}`);
     return response.data;
   },
+
+  sendContactMessage: async (data: { name: string; email: string; message: string }) => {
+    const response = await api.post("/public/contact", data);
+    return response.data;
+  },
 };

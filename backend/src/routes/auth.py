@@ -53,6 +53,21 @@ def login():
     return jsonify(access_token=access_token, user=user_data), result["status"]
 
 
+@auth_bp.route("/password", methods=["PUT"])
+@jwt_required()
+@limiter.limit("5/minute")
+def change_password():
+    user = db.session.get(User, get_jwt_identity())
+    if not user:
+        return jsonify(error="Not Found", message="User not found"), 404
+
+    result = AuthService.change_password(user, request.get_json())
+    if "error" in result:
+        return jsonify(error="Bad Request", message=result["error"]), result["status"]
+
+    return jsonify(message="Password changed successfully"), 200
+
+
 @auth_bp.route("/me", methods=["GET"])
 @jwt_required()
 def me():

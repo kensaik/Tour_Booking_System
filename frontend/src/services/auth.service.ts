@@ -11,6 +11,11 @@ export const AuthService = {
     return response.data;
   },
 
+  async changePassword(current_password: string, new_password: string) {
+    const response = await api.put("/auth/password", { current_password, new_password });
+    return response.data;
+  },
+
   async getMe() {
     const response = await api.get("/auth/me");
     return response.data;

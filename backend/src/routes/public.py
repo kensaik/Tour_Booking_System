@@ -1,6 +1,9 @@
 from flask import Blueprint, jsonify, request
+from marshmallow import ValidationError
 
+from src.serializers.contact_schema import ContactMessageSchema
 from src.serializers.tour_schema import DestinationSchema, TourSchema
+from src.services.contact_service import ContactService
 from src.services.public_service import PublicService
 from src.utils.rate_limit import limiter
 
@@ -39,3 +42,18 @@ def get_tour_detail(id):
         return jsonify(error="Not Found", message="Tour not found or not active"), 404
 
     return jsonify(tour=TourSchema().dump(tour)), 200
+
+
+@public_bp.route("/contact", methods=["POST"])
+@limiter.limit("5/minute")
+def send_contact_message():
+    try:
+        data = ContactMessageSchema().load(request.get_json())
+    except ValidationError:
+        return jsonify(
+            error="Bad Request",
+            message="Vui lòng nhập họ tên, email hợp lệ và nội dung (tối đa 2000 ký tự)",
+        ), 400
+
+    ContactService.create_message(data)
+    return jsonify(message="Contact message received"), 201

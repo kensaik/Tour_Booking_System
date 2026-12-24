@@ -38,7 +38,12 @@ class BookingSchema(Schema):
     def get_tour_info(self, obj):
         if obj.departure and obj.departure.tour:
             t = obj.departure.tour
-            return {"id": t.id, "name": t.name, "image_url": t.image_url}
+            return {
+                "id": t.id,
+                "name": t.name,
+                "image_url": t.image_url,
+                "destination": t.destination.name if t.destination else None,
+            }
         return None
 
     def get_departure_info(self, obj):

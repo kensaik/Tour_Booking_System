@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/render-with-providers";
 
 vi.mock("@/services/public.service", () => ({
@@ -100,5 +101,34 @@ describe("ToursPage", () => {
     await screen.findByText(/hạ long 3n2đ/i);
 
     expect(screen.getByText(/1[.,]800[.,]000/)).toBeInTheDocument();
+  });
+
+  it("lists the newest tours first and never shows a made-up rating", async () => {
+    vi.mocked(PublicService.getTours).mockResolvedValue({
+      tours: [
+        { ...mockTours[0], created_at: "2026-01-01T00:00:00" },
+        { ...mockTours[1], created_at: "2026-03-01T00:00:00" },
+        { ...mockTours[2], created_at: "2026-02-01T00:00:00" },
+      ],
+    });
+    renderWithProviders(<GuestToursPage />);
+
+    await screen.findByText(/sapa 2n1đ/i);
+    const names = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(names).toEqual(["Sapa 2N1Đ", "Phú Quốc 4N3Đ", "Hạ Long 3N2Đ"]);
+    expect(screen.queryByText(/đánh giá/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("5.0")).not.toBeInTheDocument();
+  });
+
+  it("clears the search when the guest asks for all tours", async () => {
+    vi.mocked(PublicService.getTours).mockImplementation(async (params) => ({
+      tours: params?.keyword ? [] : mockTours,
+    }));
+    const user = userEvent.setup();
+    renderWithProviders(<GuestToursPage />, { route: "/tours?keyword=khongco" });
+
+    await user.click(await screen.findByRole("button", { name: /xem tất cả tour/i }));
+
+    expect(await screen.findByText(/hạ long 3n2đ/i)).toBeInTheDocument();
   });
 });

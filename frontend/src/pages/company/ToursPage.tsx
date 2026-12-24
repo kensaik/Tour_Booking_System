@@ -11,6 +11,7 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import Toast, { ToastType } from "@/components/ui/Toast";
+import TourImage from "@/components/ui/TourImage";
 
 export default function CompanyToursPage() {
   const navigate = useNavigate();
@@ -142,13 +143,10 @@ export default function CompanyToursPage() {
                   <tr key={tour.id} className="hover:bg-surface-container-low transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <img
-                          src={
-                            tour.image_url ||
-                            "https://images.unsplash.com/photo-1528127269322-539801943592?w=400&h=300&fit=crop"
-                          }
-                          alt=""
-                          className="w-12 h-12 rounded-lg object-cover bg-surface-container"
+                        <TourImage
+                          src={tour.image_url}
+                          alt={tour.name}
+                          className="w-12 h-12 rounded-lg"
                         />
                         <div className="font-bold text-on-surface line-clamp-1">{tour.name}</div>
                       </div>

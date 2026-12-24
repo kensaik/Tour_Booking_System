@@ -126,4 +126,51 @@ describe("TourDetailPage", () => {
 
     expect(await screen.findByText(/lỗi khi tải tour/i)).toBeInTheDocument();
   });
+
+  it("shows only what the tour really has, with no made-up rating or services", async () => {
+    vi.mocked(PublicService.getTourDetail).mockResolvedValue({
+      tour: { ...mockTourDetail.tour, company_name: "Công ty ABC" },
+    });
+    renderWithProviders(<TourDetailPage />);
+
+    expect(await screen.findByText(/tổ chức bởi công ty abc/i)).toBeInTheDocument();
+    for (const fake of [/đánh giá/i, /du thuyền/i, /limousine/i, /bao gồm/i, /bảo hiểm/i]) {
+      expect(screen.queryByText(fake)).not.toBeInTheDocument();
+    }
+  });
+
+  it("copies the tour link when the share button is used", async () => {
+    vi.mocked(PublicService.getTourDetail).mockResolvedValue(mockTourDetail);
+    const user = userEvent.setup();
+    renderWithProviders(<TourDetailPage />);
+
+    await user.click(await screen.findByRole("button", { name: /chia sẻ/i }));
+
+    expect(await screen.findByText(/đã sao chép liên kết/i)).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toBe(window.location.href);
+  });
+
+  it("says a tour has no photo instead of showing another place", async () => {
+    vi.mocked(PublicService.getTourDetail).mockResolvedValue({
+      tour: { ...mockTourDetail.tour, image_url: null },
+    });
+    const { container } = renderWithProviders(<TourDetailPage />);
+
+    expect(await screen.findByRole("img", { name: /chưa có ảnh/i })).toBeInTheDocument();
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("copies the link when the system share sheet cannot open", async () => {
+    vi.mocked(PublicService.getTourDetail).mockResolvedValue(mockTourDetail);
+    const user = userEvent.setup();
+    const share = vi.fn().mockRejectedValue(new DOMException("no", "NotAllowedError"));
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    renderWithProviders(<TourDetailPage />);
+
+    await user.click(await screen.findByRole("button", { name: /chia sẻ/i }));
+
+    expect(await screen.findByText(/đã sao chép liên kết/i)).toBeInTheDocument();
+    expect(share).toHaveBeenCalledOnce();
+    Reflect.deleteProperty(navigator, "share");
+  });
 });

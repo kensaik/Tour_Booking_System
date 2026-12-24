@@ -1,13 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/render-with-providers";
 import { useAuthStore } from "@/stores/authStore";
-import SettingsPage from "./SettingsPage";
 
 vi.mock("@/components/company/CompanyLayout", () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
+vi.mock("@/services/company.service", () => ({
+  CompanyService: { updateProfile: vi.fn() },
+}));
+vi.mock("@/services/auth.service", () => ({
+  AuthService: { changePassword: vi.fn(), getMe: vi.fn() },
+}));
+
+import { CompanyService } from "@/services/company.service";
+import { AuthService } from "@/services/auth.service";
+import SettingsPage from "./SettingsPage";
 
 const mockUser = {
   id: 1,
@@ -15,219 +24,100 @@ const mockUser = {
   full_name: "Tour Company ABC",
   role: "company",
   is_active: true,
-  company_profile: {
-    phone: "0912345678",
-    address: "123 Nguyễn Huệ, HCMC",
-    description: "Leading tour operator",
-    is_approved: true,
-  },
+  company_profile: { description: "Leading tour operator", is_approved: true },
 };
+const signedIn = { user: mockUser, token: "t", isAuthenticated: true };
+const apiError = (message: string) => ({ response: { status: 400, data: { message } } });
 
 describe("CompanySettingsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAuthStore.setState({
-      user: null,
-      token: null,
-      isAuthenticated: false,
-      isLoading: false,
-      error: null,
+  });
+
+  it("pre-fills the company data and locks the login email", () => {
+    renderWithProviders(<SettingsPage />, { authState: signedIn });
+
+    expect(screen.getByDisplayValue("Tour Company ABC")).toBeEnabled();
+    expect(screen.getByDisplayValue("Leading tour operator")).toBeEnabled();
+    expect(screen.getByDisplayValue("company@example.com")).toBeDisabled();
+  });
+
+  it("waits for the profile after a reload instead of showing an empty form", () => {
+    renderWithProviders(<SettingsPage />, { authState: { ...signedIn, user: null } });
+    expect(screen.queryByRole("button", { name: /lưu thay đổi/i })).not.toBeInTheDocument();
+
+    act(() => useAuthStore.setState({ user: mockUser }));
+    expect(screen.getByDisplayValue("Tour Company ABC")).toBeInTheDocument();
+  });
+
+  it("saves the edited profile and refreshes the signed-in user", async () => {
+    vi.mocked(CompanyService.updateProfile).mockResolvedValue({});
+    vi.mocked(AuthService.getMe).mockResolvedValue({
+      user: { ...mockUser, full_name: "Tên mới" },
     });
-    useAuthStore.setState({ user: mockUser, isAuthenticated: true });
-  });
-
-  it("renders page header and settings form", async () => {
-    renderWithProviders(<SettingsPage />);
-
-    expect(await screen.findByText(/Cài đặt hồ sơ/i)).toBeInTheDocument();
-    expect(screen.getByText(/Quản lý thông tin công ty/i)).toBeInTheDocument();
-  });
-
-  it("renders all form fields", async () => {
-    renderWithProviders(<SettingsPage />);
-
-    expect(await screen.findByDisplayValue(/Tour Company ABC/)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(/company@example.com/)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(/0912345678/)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(/123 Nguyễn Huệ, HCMC/)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(/Leading tour operator/)).toBeInTheDocument();
-  });
-
-  it("pre-fills form fields with user data", async () => {
-    renderWithProviders(<SettingsPage />);
-
-    expect(await screen.findByDisplayValue(/Tour Company ABC/)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(/company@example.com/)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(/0912345678/)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(/123 Nguyễn Huệ, HCMC/)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(/Leading tour operator/)).toBeInTheDocument();
-  });
-
-  it("disables email field from editing", async () => {
-    renderWithProviders(<SettingsPage />);
-
-    const emailInput = (await screen.findByDisplayValue(/company@example.com/)) as HTMLInputElement;
-    expect(emailInput.disabled).toBe(true);
-  });
-
-  it("allows editing company name", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<SettingsPage />);
+    renderWithProviders(<SettingsPage />, { authState: signedIn });
 
-    const nameInput = (await screen.findByDisplayValue(/Tour Company ABC/)) as HTMLInputElement;
-    await user.clear(nameInput);
-    await user.type(nameInput, "New Company Name");
+    const name = screen.getByDisplayValue("Tour Company ABC");
+    await user.clear(name);
+    await user.type(name, "Tên mới");
+    await user.click(screen.getByRole("button", { name: /lưu thay đổi/i }));
 
-    expect(nameInput.value).toBe("New Company Name");
+    expect(await screen.findByText(/đã lưu thông tin công ty/i)).toBeInTheDocument();
+    expect(CompanyService.updateProfile).toHaveBeenCalledWith({
+      company_name: "Tên mới",
+      description: "Leading tour operator",
+    });
+    await waitFor(() => expect(useAuthStore.getState().user?.full_name).toBe("Tên mới"));
   });
 
-  it("allows editing phone number", async () => {
+  it("reports a failed save instead of claiming success", async () => {
+    vi.mocked(CompanyService.updateProfile).mockRejectedValue(apiError("Tên công ty quá dài"));
     const user = userEvent.setup();
-    renderWithProviders(<SettingsPage />);
+    renderWithProviders(<SettingsPage />, { authState: signedIn });
 
-    const phoneInput = (await screen.findByDisplayValue(/0912345678/)) as HTMLInputElement;
-    await user.clear(phoneInput);
-    await user.type(phoneInput, "0987654321");
+    await user.click(screen.getByRole("button", { name: /lưu thay đổi/i }));
 
-    expect(phoneInput.value).toBe("0987654321");
+    expect(await screen.findByText("Tên công ty quá dài")).toBeInTheDocument();
+    expect(screen.queryByText(/đã lưu thông tin/i)).not.toBeInTheDocument();
   });
 
-  it("allows editing address", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<SettingsPage />);
-
-    const addressInput = (await screen.findByDisplayValue(
-      /123 Nguyễn Huệ, HCMC/,
-    )) as HTMLInputElement;
-    await user.clear(addressInput);
-    await user.type(addressInput, "456 Le Loi Street");
-
-    expect(addressInput.value).toBe("456 Le Loi Street");
-  });
-
-  it("allows editing company description", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<SettingsPage />);
-
-    const descInput = (await screen.findByDisplayValue(
-      /Leading tour operator/,
-    )) as HTMLTextAreaElement;
-    await user.clear(descInput);
-    await user.type(descInput, "Premium tour operator with 10 years experience");
-
-    expect(descInput.value).toBe("Premium tour operator with 10 years experience");
-  });
-
-  it("renders submit button", async () => {
-    renderWithProviders(<SettingsPage />);
-
-    expect(await screen.findByRole("button", { name: /Lưu thay đổi/i })).toBeInTheDocument();
-  });
-
-  it("shows save success button on form submit", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<SettingsPage />);
-
-    const submitBtn = await screen.findByRole("button", { name: /Lưu thay đổi/i });
-    expect(submitBtn).toBeInTheDocument();
-
-    await user.click(submitBtn);
-
-    expect(screen.getByRole("button", { name: /Đang lưu/i })).toBeInTheDocument();
-  });
-
-  it("disables submit button while saving", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<SettingsPage />);
-
-    const submitBtn = (await screen.findByRole("button", {
-      name: /Lưu thay đổi/i,
-    })) as HTMLButtonElement;
-
-    await user.click(submitBtn);
-
-    expect(screen.getByRole("button", { name: /Đang lưu/i })).toBeInTheDocument();
-  });
-
-  it("renders security section with password change option", async () => {
-    renderWithProviders(<SettingsPage />);
-
-    expect(await screen.findByText(/Bảo mật tài khoản/i)).toBeInTheDocument();
-    expect(screen.getByText(/Thay đổi mật khẩu/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Đổi mật khẩu/i })).toBeInTheDocument();
-  });
-
-  it("renders account status info sidebar", async () => {
-    renderWithProviders(<SettingsPage />);
-
-    expect(await screen.findByText(/Trạng thái tài khoản/i)).toBeInTheDocument();
-    expect(screen.getByText(/Đã xác thực/i)).toBeInTheDocument();
-  });
-
-  it("renders important notice sidebar", async () => {
-    renderWithProviders(<SettingsPage />);
-
-    expect(await screen.findByText(/Lưu ý/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Thông tin công ty của bạn sẽ được hiển thị công khai/i),
-    ).toBeInTheDocument();
-  });
-
-  it("allows making multiple field changes before submit", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<SettingsPage />);
-
-    const nameInput = (await screen.findByDisplayValue(/Tour Company ABC/)) as HTMLInputElement;
-    const phoneInput = screen.getByDisplayValue(/0912345678/) as HTMLInputElement;
-    const addressInput = screen.getByDisplayValue(/123 Nguyễn Huệ, HCMC/) as HTMLInputElement;
-
-    await user.clear(nameInput);
-    await user.type(nameInput, "Updated Company");
-
-    await user.clear(phoneInput);
-    await user.type(phoneInput, "0111111111");
-
-    await user.clear(addressInput);
-    await user.type(addressInput, "New Address");
-
-    expect(nameInput.value).toBe("Updated Company");
-    expect(phoneInput.value).toBe("0111111111");
-    expect(addressInput.value).toBe("New Address");
-  });
-
-  it("pre-fills with empty string when company_profile data is missing", async () => {
-    const minimalUser = {
-      id: 2,
-      email: "newcompany@example.com",
-      full_name: "New Company",
-      role: "company",
-      is_active: true,
-      company_profile: undefined,
+  describe("change password", () => {
+    const fill = async (current: string, next: string, confirm: string) => {
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: /đổi mật khẩu/i }));
+      await user.type(screen.getByLabelText("Mật khẩu hiện tại"), current);
+      await user.type(screen.getByLabelText("Mật khẩu mới"), next);
+      await user.type(screen.getByLabelText("Nhập lại mật khẩu mới"), confirm);
+      await user.click(screen.getByRole("button", { name: /lưu mật khẩu mới/i }));
     };
 
-    useAuthStore.setState({ user: minimalUser, isAuthenticated: true });
-    renderWithProviders(<SettingsPage />);
+    it("changes the password and closes the dialog", async () => {
+      vi.mocked(AuthService.changePassword).mockResolvedValue({});
+      renderWithProviders(<SettingsPage />, { authState: signedIn });
+      await fill("OldPass1", "NewPass22", "NewPass22");
 
-    const phoneInput = (await screen.findByPlaceholderText(/09xx xxx xxx/)) as HTMLInputElement;
-    expect(phoneInput.value).toBe("");
-  });
+      expect(await screen.findByText("Đã đổi mật khẩu")).toBeInTheDocument();
+      expect(AuthService.changePassword).toHaveBeenCalledWith("OldPass1", "NewPass22");
+      expect(screen.queryByLabelText("Mật khẩu hiện tại")).not.toBeInTheDocument();
+    });
 
-  it("displays form in professional layout with two columns on desktop", async () => {
-    renderWithProviders(<SettingsPage />);
+    it("does not send a mismatched confirmation", async () => {
+      renderWithProviders(<SettingsPage />, { authState: signedIn });
+      await fill("OldPass1", "NewPass22", "NewPass23");
 
-    const formContainer = await screen.findByText(/Tên công ty/i);
-    expect(formContainer).toBeInTheDocument();
-  });
+      expect(screen.getByRole("alert")).toHaveTextContent(/không khớp/i);
+      expect(AuthService.changePassword).not.toHaveBeenCalled();
+    });
 
-  it("shows loading state during save", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<SettingsPage />);
+    it("shows the server's reason when the change is refused", async () => {
+      vi.mocked(AuthService.changePassword).mockRejectedValue(
+        apiError("Mật khẩu hiện tại không đúng"),
+      );
+      renderWithProviders(<SettingsPage />, { authState: signedIn });
+      await fill("wrong", "NewPass22", "NewPass22");
 
-    const submitBtn = await screen.findByRole("button", { name: /Lưu thay đổi/i });
-    expect(submitBtn).toBeInTheDocument();
-
-    await user.click(submitBtn);
-
-    expect(screen.getByRole("button", { name: /Đang lưu/i })).toBeInTheDocument();
+      expect(await screen.findByRole("alert")).toHaveTextContent(/hiện tại không đúng/i);
+    });
   });
 });
