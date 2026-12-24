@@ -13,6 +13,7 @@ vi.mock("@/services/company.service", () => ({
   CompanyService: {
     getCompanyBookings: vi.fn(),
     updateBookingStatus: vi.fn(),
+    markRefunded: vi.fn(),
   },
 }));
 
@@ -334,5 +335,33 @@ describe("CompanyBookingsPage with statuses as the API returns them", () => {
 
     expect(await screen.findAllByLabelText("Xác nhận đặt tour")).toHaveLength(1);
     expect(screen.getAllByLabelText("Hủy đặt tour")).toHaveLength(1);
+  });
+
+  it("finds a booking waiting for a refund and marks it refunded", async () => {
+    const cancellation = {
+      paid_amount: 5000000,
+      fee_percent: 10,
+      fee_amount: 500000,
+      refund_amount: 4500000,
+      refund_status: "PENDING",
+      cancelled_at: "2026-12-25T00:00:00",
+    };
+    const [first, ...others] = mockBookingsData.bookings;
+    vi.mocked(CompanyService.getCompanyBookings).mockResolvedValue({
+      bookings: [{ ...first, booking_status: "CANCELLED", cancellation }, ...others],
+    });
+    vi.mocked(CompanyService.markRefunded).mockResolvedValue({});
+    const user = userEvent.setup();
+    renderWithProviders(<BookingsPage />);
+
+    await user.selectOptions(await screen.findByLabelText(/lọc theo thanh toán/i), "Chờ hoàn tiền");
+    expect(screen.getByText(/chờ hoàn 4\.500\.000đ/i)).toBeInTheDocument();
+    expect(screen.queryByText("Tour Hạ Long")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /xem chi tiết/i }));
+    await user.click(screen.getByRole("button", { name: /tôi đã hoàn tiền/i }));
+
+    expect(await screen.findByText(/đã ghi nhận hoàn tiền/i)).toBeInTheDocument();
+    expect(CompanyService.markRefunded).toHaveBeenCalledWith(1);
   });
 });

@@ -81,6 +81,11 @@ export const CompanyService = {
     return response.data;
   },
 
+  markRefunded: async (id: number | string) => {
+    const response = await api.put(`/company/bookings/${id}/refund`);
+    return response.data;
+  },
+
   updateBookingStatus: async (id: number | string, status: string) => {
     const response = await api.put(`/company/bookings/${id}/status`, {
       booking_status: status.toUpperCase(),

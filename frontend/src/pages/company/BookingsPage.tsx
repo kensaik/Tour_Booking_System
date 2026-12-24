@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CompanyService } from "@/services/company.service";
 import { formatPrice, formatDate } from "@/lib/format";
 import { BOOKING_STATUS, PAYMENT_STATUS, hasStatus } from "@/lib/status";
+import { refundLabel, type BookingCancellation } from "@/lib/cancellation";
 import { downloadCsv } from "@/lib/csv";
 import StatusBadge from "@/components/ui/StatusBadge";
 import Modal from "@/components/ui/Modal";
@@ -28,6 +29,10 @@ interface Booking {
   departure?: {
     start_date: string;
   };
+  contact_name?: string | null;
+  contact_email?: string | null;
+  contact_phone?: string | null;
+  cancellation?: BookingCancellation | null;
 }
 
 export default function CompanyBookingsPage() {
@@ -36,6 +41,7 @@ export default function CompanyBookingsPage() {
   const [paymentFilter, setPaymentFilter] = useState("Tất cả thanh toán");
   const [confirmCancelId, setConfirmCancelId] = useState<number | null>(null);
   const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
+  const [isRefunding, setIsRefunding] = useState(false);
   const [viewingBooking, setViewingBooking] = useState<Booking | null>(null);
 
   const {
@@ -67,7 +73,9 @@ export default function CompanyBookingsPage() {
       paymentFilter === "Tất cả thanh toán" ||
       (paymentFilter === "Đã thanh toán" && hasStatus(booking.payment_status, "fully_paid")) ||
       (paymentFilter === "Chưa thanh toán" &&
-        hasStatus(booking.payment_status, "unpaid", "pending"));
+        hasStatus(booking.payment_status, "unpaid", "pending")) ||
+      (paymentFilter === "Chờ hoàn tiền" &&
+        hasStatus(booking.cancellation?.refund_status, "pending"));
 
     return matchesSearch && matchesStatus && matchesPayment;
   });
@@ -84,6 +92,24 @@ export default function CompanyBookingsPage() {
       setToast({ message: "Lỗi khi cập nhật trạng thái", type: "error" });
     } finally {
       setConfirmCancelId(null);
+    }
+  };
+
+  const handleRefunded = async (id: number) => {
+    setIsRefunding(true);
+    try {
+      await CompanyService.markRefunded(id);
+      setToast({ message: "Đã ghi nhận hoàn tiền", type: "success" });
+      setViewingBooking(null);
+      refetch();
+    } catch (err) {
+      const apiErr = err as { response?: { data?: { message?: string } } };
+      setToast({
+        message: apiErr.response?.data?.message || "Không ghi nhận được. Vui lòng thử lại.",
+        type: "error",
+      });
+    } finally {
+      setIsRefunding(false);
     }
   };
 
@@ -185,6 +211,7 @@ export default function CompanyBookingsPage() {
             <option>Tất cả thanh toán</option>
             <option>Đã thanh toán</option>
             <option>Chưa thanh toán</option>
+            <option>Chờ hoàn tiền</option>
           </select>
         </div>
       </div>
@@ -250,6 +277,11 @@ export default function CompanyBookingsPage() {
                   </td>
                   <td className="px-6 py-4">
                     <StatusBadge status={booking.payment_status} type="payment" showIcon={false} />
+                    {hasStatus(booking.cancellation?.refund_status, "pending") && (
+                      <p className="text-xs font-medium text-amber-700 mt-1">
+                        Chờ hoàn {formatPrice(booking.cancellation!.refund_amount)}
+                      </p>
+                    )}
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-end gap-2">
@@ -366,6 +398,49 @@ export default function CompanyBookingsPage() {
                 </div>
               </div>
             </div>
+
+            {viewingBooking.cancellation && (
+              <div className="border border-outline-variant p-5 rounded-2xl space-y-2 text-sm">
+                <p className="font-bold">
+                  Khách đã hủy ngày {formatDate(`${viewingBooking.cancellation.cancelled_at}Z`)}
+                </p>
+                <div className="flex justify-between">
+                  <span className="text-on-surface-variant">Khách đã trả</span>
+                  <span>{formatPrice(viewingBooking.cancellation.paid_amount)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-on-surface-variant">
+                    Phí hủy {viewingBooking.cancellation.fee_percent}%
+                  </span>
+                  <span>{formatPrice(viewingBooking.cancellation.fee_amount)}</span>
+                </div>
+                <div className="flex justify-between font-bold">
+                  <span>Cần hoàn cho khách</span>
+                  <span className="text-primary">
+                    {formatPrice(viewingBooking.cancellation.refund_amount)}
+                  </span>
+                </div>
+                <p className="text-on-surface-variant">
+                  {refundLabel(viewingBooking.cancellation)}
+                </p>
+                {hasStatus(viewingBooking.cancellation.refund_status, "pending") && (
+                  <>
+                    <p className="text-on-surface-variant">
+                      Liên hệ: {viewingBooking.contact_name || viewingBooking.guest_name},{" "}
+                      {viewingBooking.contact_phone || viewingBooking.guest_phone || "chưa có SĐT"}
+                      {viewingBooking.contact_email && `, ${viewingBooking.contact_email}`}
+                    </p>
+                    <button
+                      onClick={() => handleRefunded(viewingBooking.id)}
+                      disabled={isRefunding}
+                      className="w-full bg-primary hover:bg-primary-container text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50"
+                    >
+                      {isRefunding ? "Đang lưu..." : "Tôi đã hoàn tiền cho khách"}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
 
             {hasStatus(viewingBooking.booking_status, "pending") ? (
               <div className="flex gap-3 mt-6">

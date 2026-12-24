@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from src.constants import BookingStatus, PaymentStatus
+from src.constants import BookingStatus, PaymentStatus, RefundStatus
 from src.extensions import db
 
 
@@ -30,6 +30,12 @@ class Booking(db.Model):
     payments = db.relationship(
         "Payment", backref="booking", lazy="dynamic", cascade="all, delete-orphan"
     )
+    cancellation = db.relationship(
+        "BookingCancellation",
+        backref="booking",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
 
     def __repr__(self):
         return f"<Booking {self.id} for Departure {self.departure_id}>"
@@ -47,3 +53,26 @@ class Payment(db.Model):
 
     def __repr__(self):
         return f"<Payment {self.id} for Booking {self.booking_id}>"
+
+
+class BookingCancellation(db.Model):
+    """A cancellation made by the guest, with the amounts they agreed to."""
+
+    __tablename__ = "booking_cancellations"
+
+    id = db.Column(db.Integer, primary_key=True)
+    booking_id = db.Column(
+        db.Integer, db.ForeignKey("bookings.id"), unique=True, nullable=False
+    )
+    paid_amount = db.Column(db.Float, nullable=False)
+    fee_percent = db.Column(db.Integer, nullable=False)
+    fee_amount = db.Column(db.Float, nullable=False)
+    refund_amount = db.Column(db.Float, nullable=False)
+    refund_status = db.Column(
+        db.String(20), nullable=False, default=RefundStatus.PENDING
+    )
+    cancelled_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    refunded_at = db.Column(db.DateTime, nullable=True)
+
+    def __repr__(self):
+        return f"<BookingCancellation for Booking {self.booking_id}>"

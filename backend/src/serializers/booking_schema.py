@@ -10,6 +10,16 @@ class PaymentSchema(Schema):
     created_at = fields.DateTime(dump_only=True)
 
 
+class CancellationSchema(Schema):
+    paid_amount = fields.Float()
+    fee_percent = fields.Int()
+    fee_amount = fields.Float()
+    refund_amount = fields.Float()
+    refund_status = fields.Str()
+    cancelled_at = fields.DateTime()
+    refunded_at = fields.DateTime()
+
+
 class BookingSchema(Schema):
     id = fields.Int(dump_only=True)
     guest_id = fields.Int(dump_only=True)
@@ -23,6 +33,7 @@ class BookingSchema(Schema):
     contact_email = fields.Str()
     contact_phone = fields.Str()
     notes = fields.Str()
+    cancellation = fields.Nested(CancellationSchema, dump_only=True)
 
     guest_name = fields.Method("get_guest_name")
     guest_phone = fields.Method("get_guest_phone")
