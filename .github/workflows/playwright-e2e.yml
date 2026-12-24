@@ -20,7 +20,8 @@ permissions:
 jobs:
   e2e:
     name: Playwright (Chromium)
-    runs-on: ubuntu-latest
+    # Playwright 1.59 cannot install browsers on Ubuntu 26.04 (now ubuntu-latest).
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
       mysql:
