@@ -1,9 +1,11 @@
 from flask import Blueprint, jsonify, request
 from marshmallow import Schema, fields
 
+from src.serializers.contact_schema import ContactMessageSchema
 from src.serializers.tour_schema import DestinationSchema
 from src.serializers.user_schema import CompanyProfileSchema
 from src.services.admin_service import AdminService
+from src.services.contact_service import ContactService
 from src.utils.auth import admin_required
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
@@ -84,6 +86,31 @@ def get_users():
     except ValueError as exc:
         return jsonify(error="Bad Request", message=str(exc)), 400
     return jsonify(result), 200
+
+
+@admin_bp.route("/contact-messages", methods=["GET"])
+@admin_required()
+def get_contact_messages():
+    schema = ContactMessageSchema(many=True)
+    try:
+        result = ContactService.list_messages(request.args, schema.dump)
+    except ValueError as exc:
+        return jsonify(error="Bad Request", message=str(exc)), 400
+    return jsonify(result), 200
+
+
+@admin_bp.route("/contact-messages/<int:id>", methods=["PUT"])
+@admin_required()
+def update_contact_message(id):
+    data = request.get_json()
+    is_handled = data.get("is_handled") if isinstance(data, dict) else None
+    if not isinstance(is_handled, bool):
+        return jsonify(error="Bad Request", message="is_handled must be a boolean"), 400
+
+    message = ContactService.set_handled(id, is_handled)
+    if not message:
+        return jsonify(error="Not Found", message="Contact message not found"), 404
+    return jsonify(contact_message=ContactMessageSchema().dump(message)), 200
 
 
 @admin_bp.route("/companies/<int:id>/approve", methods=["PUT"])

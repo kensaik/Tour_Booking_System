@@ -5,6 +5,7 @@ from src.extensions import db
 from src.models.user import User
 from src.serializers.booking_schema import BookingSchema
 from src.serializers.tour_schema import TourSchema
+from src.serializers.user_schema import CompanyProfileSchema
 from src.services.company_service import CompanyService
 from src.utils.auth import company_required
 
@@ -15,6 +16,16 @@ def get_current_company_id():
     user_id = get_jwt_identity()
     user = db.session.get(User, user_id)
     return user.company_profile.id if user and user.company_profile else None
+
+
+@company_bp.route("/profile", methods=["PUT"])
+@company_required()
+def update_profile():
+    result = CompanyService.update_profile(get_current_company_id(), request.get_json())
+    if "error" in result:
+        return jsonify(error="Bad Request", message=result["error"]), result["status"]
+
+    return jsonify(company_profile=CompanyProfileSchema().dump(result["profile"])), 200
 
 
 @company_bp.route("/tours", methods=["GET"])

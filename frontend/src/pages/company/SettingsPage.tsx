@@ -1,34 +1,15 @@
 import { useState } from "react";
 import CompanyLayout from "@/components/company/CompanyLayout";
-import { useAuthStore } from "@/stores/authStore";
-import { Save, Building, Phone, Mail, MapPin, Info, Lock } from "lucide-react";
+import { useAuthStore, type User } from "@/stores/authStore";
+import { CompanyService } from "@/services/company.service";
+import { Save, Building, Mail, Info, Lock } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
 import Toast, { ToastType } from "@/components/ui/Toast";
+import LoadingState from "@/components/ui/LoadingState";
+import ChangePasswordModal from "@/components/ui/ChangePasswordModal";
 
 export default function CompanySettingsPage() {
-  const { user } = useAuthStore();
-  const profile = user?.company_profile;
-
-  const [formData, setFormData] = useState({
-    full_name: user?.full_name || "",
-    email: user?.email || "",
-    phone: profile?.phone || "",
-    address: profile?.address || "",
-    description: profile?.description || "",
-  });
-
-  const [isSaving, setIsSaving] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSaving(true);
-
-    setTimeout(() => {
-      setIsSaving(false);
-      setToast({ message: "Đã cập nhật thông tin hồ sơ thành công!", type: "success" });
-    }, 1000);
-  };
+  const user = useAuthStore((state) => state.user);
 
   return (
     <CompanyLayout>
@@ -36,7 +17,48 @@ export default function CompanySettingsPage() {
         title="Cài đặt hồ sơ"
         description="Quản lý thông tin công ty và cấu hình tài khoản"
       />
+      {user ? (
+        <SettingsForm key={user.id} user={user} />
+      ) : (
+        <LoadingState message="Đang tải hồ sơ..." />
+      )}
+    </CompanyLayout>
+  );
+}
 
+function SettingsForm({ user }: { user: User }) {
+  const fetchUser = useAuthStore((state) => state.fetchUser);
+
+  const [formData, setFormData] = useState({
+    company_name: user.full_name || "",
+    description: user.company_profile?.description || "",
+  });
+
+  const [isSaving, setIsSaving] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+
+    try {
+      await CompanyService.updateProfile(formData);
+      setToast({ message: "Đã lưu thông tin công ty", type: "success" });
+      await fetchUser();
+    } catch (err) {
+      const apiErr = err as { response?: { data?: { message?: string } } };
+      setToast({
+        message: apiErr.response?.data?.message || "Không lưu được thông tin. Vui lòng thử lại.",
+        type: "error",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8">
         <div className="lg:col-span-2 space-y-6">
           <form
@@ -56,10 +78,12 @@ export default function CompanySettingsPage() {
                 </label>
                 <input
                   type="text"
-                  value={formData.full_name}
-                  onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+                  value={formData.company_name}
+                  onChange={(e) => setFormData({ ...formData, company_name: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-xl border border-outline-variant bg-surface outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                   placeholder="Nhập tên công ty"
+                  required
+                  maxLength={150}
                 />
               </div>
 
@@ -70,41 +94,13 @@ export default function CompanySettingsPage() {
                 </label>
                 <input
                   type="email"
-                  value={formData.email}
+                  value={user.email}
                   disabled
                   className="w-full px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface-variant cursor-not-allowed outline-none"
                 />
                 <p className="text-[10px] text-on-surface-variant italic">
                   * Email đăng nhập không thể thay đổi
                 </p>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-on-surface-variant flex items-center gap-2">
-                  <Phone className="w-4 h-4" />
-                  Số điện thoại
-                </label>
-                <input
-                  type="tel"
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-outline-variant bg-surface outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                  placeholder="09xx xxx xxx"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-on-surface-variant flex items-center gap-2">
-                  <MapPin className="w-4 h-4" />
-                  Địa chỉ trụ sở
-                </label>
-                <input
-                  type="text"
-                  value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-outline-variant bg-surface outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                  placeholder="Số nhà, tên đường, quận/huyện..."
-                />
               </div>
             </div>
 
@@ -146,7 +142,10 @@ export default function CompanySettingsPage() {
                   Thay đổi mật khẩu định kỳ để bảo vệ tài khoản
                 </p>
               </div>
-              <button className="bg-surface-container-high hover:bg-surface-container text-on-surface font-semibold px-6 py-2 rounded-lg transition-colors border border-outline-variant">
+              <button
+                onClick={() => setShowPasswordModal(true)}
+                className="bg-surface-container-high hover:bg-surface-container text-on-surface font-semibold px-6 py-2 rounded-lg transition-colors border border-outline-variant"
+              >
                 Đổi mật khẩu
               </button>
             </div>
@@ -160,8 +159,7 @@ export default function CompanySettingsPage() {
               Lưu ý
             </h3>
             <p className="text-sm text-on-surface-variant leading-relaxed">
-              Thông tin công ty của bạn sẽ được hiển thị công khai trên các trang chi tiết tour. Hãy
-              đảm bảo thông tin liên hệ chính xác để khách hàng có thể dễ dàng tiếp cận.
+              Tên công ty được hiển thị công khai trên trang chi tiết các tour của bạn.
             </p>
           </div>
 
@@ -175,7 +173,17 @@ export default function CompanySettingsPage() {
         </div>
       </div>
 
+      {showPasswordModal && (
+        <ChangePasswordModal
+          onClose={() => setShowPasswordModal(false)}
+          onChanged={() => {
+            setShowPasswordModal(false);
+            setToast({ message: "Đã đổi mật khẩu", type: "success" });
+          }}
+        />
+      )}
+
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-    </CompanyLayout>
+    </>
   );
 }

@@ -47,6 +47,16 @@ export const AdminService = {
     return response.data;
   },
 
+  getContactMessages: async () => {
+    const response = await api.get("/admin/contact-messages");
+    return response.data;
+  },
+
+  setContactMessageHandled: async (id: number, is_handled: boolean) => {
+    const response = await api.put(`/admin/contact-messages/${id}`, { is_handled });
+    return response.data;
+  },
+
   getStats: async () => {
     const response = await api.get("/admin/stats");
     return response.data;

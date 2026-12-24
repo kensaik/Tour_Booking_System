@@ -1,11 +1,8 @@
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1528127269322-539801943592?w=400&h=300&fit=crop";
-
 export interface CheckoutState {
   tour: {
     id: number | string;
     name: string;
-    image: string;
+    image?: string | null;
     duration?: string;
   };
   departure: {
@@ -33,7 +30,7 @@ export function resumeCheckoutState(booking: PayableBooking): CheckoutState {
     tour: {
       id: booking.tour?.id ?? "",
       name: booking.tour?.name ?? "",
-      image: booking.tour?.image_url || FALLBACK_IMAGE,
+      image: booking.tour?.image_url,
     },
     departure: {
       id: booking.departure?.id ?? "",

@@ -3,6 +3,9 @@ from src.extensions import db
 from src.models.user import CompanyProfile, GuestProfile, User
 from src.utils.auth import check_password, hash_password
 
+# bcrypt only looks at the first 72 bytes.
+MAX_PASSWORD_BYTES = 72
+
 
 class AuthService:
     @staticmethod
@@ -54,6 +57,32 @@ class AuthService:
 
         db.session.commit()
         return {"user": new_user, "status": 201}
+
+    @staticmethod
+    def change_password(user, data):
+        data = data if isinstance(data, dict) else {}
+        current = data.get("current_password")
+        new = data.get("new_password")
+        if not isinstance(current, str) or not check_password(
+            current, user.password_hash
+        ):
+            return {"error": "Mật khẩu hiện tại không đúng", "status": 400}
+        if (
+            not isinstance(new, str)
+            or len(new) < 8
+            or not any(c.isupper() for c in new)
+            or not any(c.isdigit() for c in new)
+        ):
+            return {
+                "error": "Mật khẩu mới cần ít nhất 8 ký tự, 1 chữ hoa và 1 số",
+                "status": 400,
+            }
+        if len(new.encode("utf-8")) > MAX_PASSWORD_BYTES:
+            return {"error": "Mật khẩu mới quá dài", "status": 400}
+
+        user.password_hash = hash_password(new)
+        db.session.commit()
+        return {"status": 200}
 
     @staticmethod
     def login_user(email, password):

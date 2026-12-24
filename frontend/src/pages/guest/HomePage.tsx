@@ -5,7 +5,6 @@ import {
   Calendar,
   Users,
   Search,
-  Star,
   Clock,
   CheckCircle,
   CreditCard,
@@ -15,28 +14,29 @@ import { useQuery } from "@tanstack/react-query";
 import { PublicService } from "../../services/public.service";
 import type { Destination, Tour } from "@/types/api";
 import { formatPrice } from "@/lib/format";
+import TourImage from "@/components/ui/TourImage";
 
 const WHY_CHOOSE_US = [
   {
     icon: CheckCircle,
     color: "bg-primary/10",
     iconColor: "text-primary",
-    title: "Độ tin cậy tuyệt đối",
-    description: "Mọi hành trình đều được kiểm định chất lượng nghiêm ngặt.",
+    title: "Công ty tour được duyệt",
+    description: "Quản trị viên duyệt từng công ty trước khi họ được mở bán tour.",
   },
   {
     icon: CreditCard,
     color: "bg-secondary/10",
     iconColor: "text-secondary",
-    title: "Giá cả minh bạch",
-    description: "Cam kết giá tốt nhất, không phí ẩn trong suốt hành trình.",
+    title: "Giá rõ ràng",
+    description: "Bạn thấy tổng tiền trước khi xác nhận đặt tour.",
   },
   {
     icon: Headphones,
     color: "bg-tertiary/10",
     iconColor: "text-tertiary",
-    title: "Hỗ trợ 24/7",
-    description: "Đội ngũ chuyên nghiệp luôn sẵn sàng đồng hành cùng bạn.",
+    title: "Hỗ trợ khi cần",
+    description: "Gửi câu hỏi ở trang Liên hệ, chúng tôi sẽ trả lời qua email.",
   },
 ];
 
@@ -165,7 +165,7 @@ export default function HomePage() {
           <div>
             <h2 className="text-3xl font-bold text-on-surface">Tour Nổi Bật</h2>
             <p className="text-base text-on-surface-variant mt-1">
-              Những hành trình được yêu thích nhất bởi cộng đồng TourGo
+              Các tour đang mở bán trên TourGo
             </p>
           </div>
           <Link
@@ -190,14 +190,7 @@ export default function HomePage() {
                 className="bg-surface-container-lowest rounded-xl overflow-hidden tour-card-shadow transition-all duration-300 hover:-translate-y-1 hover:shadow-[0px_8px_30px_rgba(0,78,137,0.12)]"
               >
                 <div className="relative h-64 bg-slate-200">
-                  <img
-                    alt={tour.name}
-                    src={
-                      tour.image_url ||
-                      "https://images.unsplash.com/photo-1528127269322-539801943592?w=600&h=400&fit=crop"
-                    }
-                    className="w-full h-full object-cover"
-                  />
+                  <TourImage src={tour.image_url} alt={tour.name} className="w-full h-full" />
 
                   <div className="absolute top-4 left-4 flex gap-2">
                     <span className="bg-primary/90 text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider">
@@ -217,11 +210,6 @@ export default function HomePage() {
                   </h3>
 
                   <div className="flex justify-between items-center mb-4">
-                    <div className="flex items-center gap-1">
-                      <Star className="text-tertiary w-[18px] h-[18px] fill-current" />
-                      <span className="text-xs font-medium text-on-surface">5.0</span>
-                      <span className="text-xs text-on-surface-variant">(0 đánh giá)</span>
-                    </div>
                     <div className="flex items-center gap-1 text-on-surface-variant">
                       <Clock className="w-[18px] h-[18px]" />
                       <span className="text-xs font-medium">{tour.total_days} ngày</span>
@@ -282,7 +270,7 @@ export default function HomePage() {
         <div className="max-w-[1440px] mx-auto px-4 text-center">
           <h2 className="text-3xl font-bold text-white mb-4">Sẵn sàng cho chuyến đi của bạn?</h2>
           <p className="text-white/80 mb-8 max-w-3xl mx-auto">
-            Đăng ký ngay hôm nay và nhận ưu đãi 10% cho lần đặt tour đầu tiên
+            Chọn tour, chọn ngày khởi hành còn chỗ và đặt trực tuyến
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link

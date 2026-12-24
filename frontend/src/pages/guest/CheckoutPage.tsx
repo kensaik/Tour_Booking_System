@@ -1,11 +1,12 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { CreditCard, Building2, Truck, ShieldCheck, ArrowLeft, CheckCircle } from "lucide-react";
+import { CreditCard, Building2, Truck, ArrowLeft, CheckCircle } from "lucide-react";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { GuestService } from "@/services/guest.service";
 import { formatPrice, formatDate } from "@/lib/format";
 import type { CheckoutState } from "@/lib/checkout";
 import Modal from "@/components/ui/Modal";
+import TourImage from "@/components/ui/TourImage";
 import { AlertCircle } from "lucide-react";
 
 export default function CheckoutPage() {
@@ -33,7 +34,7 @@ export default function CheckoutPage() {
     title: "",
     message: "",
   });
-  const [showInstructions, setShowInstructions] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   if (!bookingState) {
     return (
@@ -95,7 +96,7 @@ export default function CheckoutPage() {
 
   const handleStep2 = () => {
     if (!bookingId) return;
-    setShowInstructions(true);
+    setShowConfirm(true);
   };
 
   const confirmPayment = async () => {
@@ -104,7 +105,7 @@ export default function CheckoutPage() {
       await GuestService.createPayment(bookingId!, totalAmount, paymentMethod);
       queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
       queryClient.invalidateQueries({ queryKey: ["booking", String(bookingId)] });
-      setShowInstructions(false);
+      setShowConfirm(false);
       updateBookingState({ isPaid: true });
     } catch (err) {
       const apiErr = err as { response?: { data?: { message?: string } } };
@@ -295,13 +296,11 @@ export default function CheckoutPage() {
                 </div>
                 <h2 className="text-2xl font-bold text-on-surface mb-2">Đặt tour thành công!</h2>
                 <p className="text-on-surface-variant mb-6">
-                  Cảm ơn bạn đã đặt tour. Chúng tôi đã gửi email xác nhận đến địa chỉ của bạn.
+                  Cảm ơn bạn đã đặt tour. Bạn có thể xem lại đơn này trong mục Chuyến đi của tôi.
                 </p>
                 <div className="bg-surface-container-low p-4 rounded-lg mb-6 text-left">
                   <p className="text-sm text-on-surface-variant mb-1">Mã đặt tour:</p>
-                  <p className="text-xl font-bold text-primary">
-                    #TG-{new Date().getFullYear()}-{bookingId}
-                  </p>
+                  <p className="text-xl font-bold text-primary">#{bookingId}</p>
                 </div>
                 <Link
                   to="/my-trips"
@@ -318,10 +317,10 @@ export default function CheckoutPage() {
               <h3 className="text-lg font-bold text-on-surface mb-4">Tóm tắt đơn hàng</h3>
 
               <div className="flex gap-4 mb-4">
-                <img
+                <TourImage
                   src={tour.image}
                   alt={tour.name}
-                  className="w-20 h-16 object-cover rounded-lg bg-slate-200"
+                  className="w-20 h-16 shrink-0 rounded-lg"
                 />
                 <div>
                   <h4 className="font-medium text-on-surface line-clamp-1">{tour.name}</h4>
@@ -350,20 +349,15 @@ export default function CheckoutPage() {
                   <span className="text-primary">{formatPrice(totalAmount)}</span>
                 </div>
               </div>
-
-              <div className="flex items-center gap-2 mt-6 text-xs text-on-surface-variant">
-                <ShieldCheck className="w-4 h-4 text-primary" />
-                <span>Thanh toán an toàn, mã hóa SSL</span>
-              </div>
             </div>
           </div>
         </div>
       </div>
 
       <Modal
-        isOpen={showInstructions}
-        onClose={() => setShowInstructions(false)}
-        title="Hướng dẫn thanh toán"
+        isOpen={showConfirm}
+        onClose={() => setShowConfirm(false)}
+        title="Thanh toán thử"
         disableBackdropClose
       >
         <div className="space-y-6">
@@ -372,42 +366,13 @@ export default function CheckoutPage() {
             <p className="text-3xl font-bold text-primary">{formatPrice(totalAmount)}</p>
           </div>
 
-          {paymentMethod === "banking" ? (
-            <div className="bg-surface-container-low p-6 rounded-xl space-y-4">
-              <div className="flex justify-between border-b border-outline-variant pb-2">
-                <span className="text-on-surface-variant">Ngân hàng</span>
-                <span className="font-bold">MB Bank (Quân Đội)</span>
-              </div>
-              <div className="flex justify-between border-b border-outline-variant pb-2">
-                <span className="text-on-surface-variant">Số tài khoản</span>
-                <span className="font-bold text-primary">123456789999</span>
-              </div>
-              <div className="flex justify-between border-b border-outline-variant pb-2">
-                <span className="text-on-surface-variant">Chủ tài khoản</span>
-                <span className="font-bold">CONG TY TOURGO VIETNAM</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">Nội dung</span>
-                <span className="font-bold text-amber-600">TG{bookingId}</span>
-              </div>
-              <p className="text-[10px] text-center text-on-surface-variant italic mt-2">
-                * Vui lòng chuyển đúng số tiền và nội dung để hệ thống tự động xác nhận.
-              </p>
-            </div>
-          ) : (
-            <div className="text-center space-y-4">
-              <div className="w-48 h-48 mx-auto bg-white p-2 border-2 border-primary rounded-xl overflow-hidden">
-                <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=TOURGO_PAYMENT_${bookingId}`}
-                  alt="QR Code"
-                  className="w-full h-full"
-                />
-              </div>
-              <p className="text-sm text-on-surface-variant">
-                Quét mã QR bằng ứng dụng {paymentMethod.toUpperCase()} để thanh toán
-              </p>
-            </div>
-          )}
+          <div className="flex gap-3 bg-amber-50 border border-amber-200 text-amber-800 p-4 rounded-xl text-sm">
+            <AlertCircle className="w-5 h-5 shrink-0" />
+            <p>
+              TourGo đang chạy thử và chưa nối với cổng thanh toán. Bấm nút dưới đây chỉ đánh dấu
+              đơn là đã trả, không có khoản tiền nào bị trừ. Vui lòng không chuyển khoản cho ai.
+            </p>
+          </div>
 
           <div className="pt-4 space-y-3">
             <button
@@ -415,10 +380,10 @@ export default function CheckoutPage() {
               disabled={isSubmitting}
               className="w-full bg-primary text-white font-bold py-3 rounded-xl hover:bg-primary-container transition-colors shadow-lg disabled:opacity-50"
             >
-              Tôi đã thanh toán thành công
+              Xác nhận thanh toán thử
             </button>
             <button
-              onClick={() => setShowInstructions(false)}
+              onClick={() => setShowConfirm(false)}
               className="w-full text-on-surface-variant text-sm hover:underline"
             >
               Quay lại chọn phương thức khác

@@ -6,8 +6,8 @@ import {
   ChevronDown,
   Menu,
   X,
-  Settings,
   MapPin,
+  MessageSquare,
 } from "lucide-react";
 import { useState } from "react";
 import { useAuthStore } from "@/stores/authStore";
@@ -23,6 +23,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { path: "/admin", icon: LayoutDashboard, label: "Dashboard", exact: true },
     { path: "/admin/companies", icon: Building2, label: "Quản lý Công ty" },
     { path: "/admin/destinations", icon: MapPin, label: "Quản lý Điểm đến" },
+    { path: "/admin/messages", icon: MessageSquare, label: "Tin nhắn liên hệ" },
   ];
 
   const isActive = (path: string, exact?: boolean) => {
@@ -82,10 +83,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
             {userMenuOpen && (
               <div className="absolute bottom-full left-0 w-full mb-2 bg-surface-container-lowest rounded-lg shadow-lg overflow-hidden border border-outline-variant">
-                <button className="w-full flex items-center gap-3 px-4 py-3 hover:bg-surface-container-low transition-colors text-on-surface">
-                  <Settings className="w-4 h-4" />
-                  Cài đặt
-                </button>
                 <button
                   onClick={handleLogout}
                   className="w-full flex items-center gap-3 px-4 py-3 hover:bg-error-container transition-colors text-error"

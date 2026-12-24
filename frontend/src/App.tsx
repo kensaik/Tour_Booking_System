@@ -11,6 +11,9 @@ import CheckoutPage from "./pages/guest/CheckoutPage";
 import MyTripsPage from "./pages/guest/MyTripsPage";
 import BookingDetailPage from "./pages/guest/BookingDetailPage";
 import ContactPage from "./pages/guest/ContactPage";
+import TermsPage from "./pages/guest/TermsPage";
+import PrivacyPage from "./pages/guest/PrivacyPage";
+import NotFoundPage from "./pages/NotFoundPage";
 
 import CompanyDashboardPage from "./pages/company/DashboardPage";
 import CompanyToursPage from "./pages/company/ToursPage";
@@ -25,6 +28,7 @@ import CompanySettingsPage from "./pages/company/SettingsPage";
 import AdminDashboardPage from "./pages/admin/DashboardPage";
 import AdminCompaniesPage from "./pages/admin/CompaniesPage";
 import AdminDestinationsPage from "./pages/admin/DestinationsPage";
+import AdminContactMessagesPage from "./pages/admin/ContactMessagesPage";
 
 import { useEffect } from "react";
 import { useAuthStore } from "./stores/authStore";
@@ -51,6 +55,9 @@ function App() {
         <Route path="my-trips" element={<MyTripsPage />} />
         <Route path="bookings/:id" element={<BookingDetailPage />} />
         <Route path="contact" element={<ContactPage />} />
+        <Route path="terms" element={<TermsPage />} />
+        <Route path="privacy" element={<PrivacyPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
       <Route path="/company">
@@ -69,6 +76,7 @@ function App() {
         <Route index element={<AdminDashboardPage />} />
         <Route path="companies" element={<AdminCompaniesPage />} />
         <Route path="destinations" element={<AdminDestinationsPage />} />
+        <Route path="messages" element={<AdminContactMessagesPage />} />
       </Route>
     </Routes>
   );

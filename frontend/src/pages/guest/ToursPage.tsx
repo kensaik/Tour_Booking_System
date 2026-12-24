@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { MapPin, Star, Clock, Filter, Grid, List } from "lucide-react";
+import { MapPin, Clock, Filter, Grid, List } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { PublicService } from "@/services/public.service";
 import { formatPrice } from "@/lib/format";
 import LoadingState from "@/components/ui/LoadingState";
 import EmptyState from "@/components/ui/EmptyState";
+import TourImage from "@/components/ui/TourImage";
 
 interface Tour {
   id: number;
@@ -14,17 +15,18 @@ interface Tour {
   total_days: number;
   destination?: string;
   image_url?: string;
+  created_at?: string;
 }
 
 export default function GuestToursPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const destinationId = searchParams.get("destination_id") || undefined;
   const keyword = searchParams.get("keyword") || undefined;
   const date = searchParams.get("date") || undefined;
   const guests = searchParams.get("guests") || undefined;
 
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [sortBy, setSortBy] = useState("popular");
+  const [sortBy, setSortBy] = useState("newest");
   const [filterOpen, setFilterOpen] = useState(false);
 
   const [priceRange, setPriceRange] = useState("all");
@@ -59,8 +61,13 @@ export default function GuestToursPage() {
     .sort((a, b) => {
       if (sortBy === "price-asc") return a.price - b.price;
       if (sortBy === "price-desc") return b.price - a.price;
-      return 0;
+      return (b.created_at ?? "").localeCompare(a.created_at ?? "");
     });
+
+  const resetFilters = () => {
+    setPriceRange("all");
+    setDuration("all");
+  };
 
   if (isLoading) return <LoadingState message="Đang tải danh sách tour..." />;
 
@@ -87,10 +94,9 @@ export default function GuestToursPage() {
             aria-label="Sắp xếp theo"
             className="px-4 py-2 rounded-lg border border-outline-variant bg-white focus:ring-2 focus:ring-primary"
           >
-            <option value="popular">Phổ biến nhất</option>
+            <option value="newest">Mới nhất</option>
             <option value="price-asc">Giá: Thấp đến cao</option>
             <option value="price-desc">Giá: Cao đến thấp</option>
-            <option value="rating">Đánh giá cao nhất</option>
           </select>
 
           <div className="flex items-center gap-2">
@@ -154,10 +160,7 @@ export default function GuestToursPage() {
               </div>
               <div className="flex items-end pb-1">
                 <button
-                  onClick={() => {
-                    setPriceRange("all");
-                    setDuration("all");
-                  }}
+                  onClick={resetFilters}
                   className="text-sm text-primary font-bold hover:text-primary-container transition-colors flex items-center gap-1"
                 >
                   <span>✕</span> Đặt lại bộ lọc
@@ -172,7 +175,10 @@ export default function GuestToursPage() {
             title="Không tìm thấy tour nào phù hợp"
             description="Hãy thử thay đổi bộ lọc hoặc từ khóa tìm kiếm của bạn."
             actionLabel="Xem tất cả tour"
-            onAction={() => {}}
+            onAction={() => {
+              resetFilters();
+              setSearchParams({});
+            }}
           />
         ) : viewMode === "grid" ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -182,14 +188,7 @@ export default function GuestToursPage() {
                 className="bg-surface-container-lowest rounded-xl overflow-hidden tour-card-shadow transition-all duration-300 hover:-translate-y-1 hover:shadow-[0px_8px_30px_rgba(0,78,137,0.12)]"
               >
                 <div className="relative h-48 bg-slate-200">
-                  <img
-                    alt={tour.name}
-                    src={
-                      tour.image_url ||
-                      "https://images.unsplash.com/photo-1528127269322-539801943592?w=600&h=400&fit=crop"
-                    }
-                    className="w-full h-full object-cover"
-                  />
+                  <TourImage src={tour.image_url} alt={tour.name} className="w-full h-full" />
                   <div className="absolute top-3 left-3">
                     <span className="bg-primary/90 text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider">
                       Mở bán
@@ -205,11 +204,6 @@ export default function GuestToursPage() {
                     {tour.name}
                   </h3>
                   <div className="flex justify-between items-center mb-3">
-                    <div className="flex items-center gap-1">
-                      <Star className="text-tertiary w-3 h-3 fill-current" />
-                      <span className="text-xs font-medium">5.0</span>
-                      <span className="text-xs text-on-surface-variant">(0)</span>
-                    </div>
                     <div className="flex items-center gap-1 text-on-surface-variant">
                       <Clock className="w-3 h-3" />
                       <span className="text-xs">{tour.total_days} ngày</span>
@@ -241,14 +235,7 @@ export default function GuestToursPage() {
                 className="bg-surface-container-lowest rounded-xl overflow-hidden tour-card-shadow transition-all duration-300 hover:shadow-[0px_8px_30px_rgba(0,78,137,0.12)] flex"
               >
                 <div className="relative w-64 h-48 flex-shrink-0 bg-slate-200">
-                  <img
-                    alt={tour.name}
-                    src={
-                      tour.image_url ||
-                      "https://images.unsplash.com/photo-1528127269322-539801943592?w=600&h=400&fit=crop"
-                    }
-                    className="w-full h-full object-cover"
-                  />
+                  <TourImage src={tour.image_url} alt={tour.name} className="w-full h-full" />
                 </div>
                 <div className="p-5 flex-1 flex flex-col justify-between">
                   <div>
@@ -263,11 +250,6 @@ export default function GuestToursPage() {
                     </div>
                     <h3 className="text-lg font-semibold text-on-surface mb-2">{tour.name}</h3>
                     <div className="flex items-center gap-4 text-sm text-on-surface-variant">
-                      <div className="flex items-center gap-1">
-                        <Star className="text-tertiary w-4 h-4 fill-current" />
-                        <span className="font-medium">5.0</span>
-                        <span>(0 đánh giá)</span>
-                      </div>
                       <div className="flex items-center gap-1">
                         <Clock className="w-4 h-4" />
                         <span>{tour.total_days} ngày</span>

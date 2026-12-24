@@ -134,6 +134,7 @@ def test_get_booking_detail_own_returns_200(client, auth_client):
     res = auth_client(guest).get(f"/api/guest/bookings/{booking.id}")
     assert res.status_code == 200
     assert res.get_json()["booking"]["id"] == booking.id
+    assert res.get_json()["booking"]["tour"]["destination"] == tour.destination.name
 
 
 def test_create_payment_full_amount_marks_fully_paid(client, auth_client):

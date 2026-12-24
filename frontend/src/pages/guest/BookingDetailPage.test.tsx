@@ -58,4 +58,15 @@ describe("BookingDetailPage", () => {
     expect(await screen.findByText("Tour Đà Lạt")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /thanh toán ngay/i })).not.toBeInTheDocument();
   });
+
+  it("prints the booking", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    const user = userEvent.setup();
+    renderDetail("CONFIRMED", "FULLY_PAID");
+
+    await user.click(await screen.findByRole("button", { name: /in đơn đặt tour/i }));
+
+    expect(print).toHaveBeenCalledOnce();
+    print.mockRestore();
+  });
 });
