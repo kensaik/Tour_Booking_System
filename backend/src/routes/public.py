@@ -2,9 +2,11 @@ from flask import Blueprint, jsonify, request
 from marshmallow import ValidationError
 
 from src.serializers.contact_schema import ContactMessageSchema
+from src.serializers.review_schema import PublicReviewSchema
 from src.serializers.tour_schema import DestinationSchema, TourSchema
 from src.services.contact_service import ContactService
 from src.services.public_service import PublicService
+from src.services.review_service import ReviewService
 from src.utils.rate_limit import limiter
 
 public_bp = Blueprint("public", __name__, url_prefix="/api/public")
@@ -32,7 +34,7 @@ def get_tours():
     )
 
     tour_schema = TourSchema(many=True, exclude=("itineraries", "departures"))
-    return jsonify(tours=tour_schema.dump(tours)), 200
+    return jsonify(tours=tour_schema.dump(ReviewService.attach_ratings(tours))), 200
 
 
 @public_bp.route("/tours/<int:id>", methods=["GET"])
@@ -41,7 +43,21 @@ def get_tour_detail(id):
     if not tour:
         return jsonify(error="Not Found", message="Tour not found or not active"), 404
 
+    ReviewService.attach_ratings([tour])
     return jsonify(tour=TourSchema().dump(tour)), 200
+
+
+@public_bp.route("/tours/<int:id>/reviews", methods=["GET"])
+def get_tour_reviews(id):
+    if not PublicService.get_tour_detail(id):
+        return jsonify(error="Not Found", message="Tour not found or not active"), 404
+    try:
+        result = ReviewService.list_for_tour(
+            id, request.args, PublicReviewSchema(many=True).dump
+        )
+    except ValueError as exc:
+        return jsonify(error="Bad Request", message=str(exc)), 400
+    return jsonify(result), 200
 
 
 @public_bp.route("/contact", methods=["POST"])

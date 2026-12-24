@@ -6,6 +6,8 @@ import { PublicService } from "@/services/public.service";
 import { formatPrice, formatDate } from "@/lib/format";
 import Modal from "@/components/ui/Modal";
 import TourImage from "@/components/ui/TourImage";
+import TourRating from "@/components/ui/TourRating";
+import TourReviews from "@/components/ui/TourReviews";
 import Toast, { ToastType } from "@/components/ui/Toast";
 import { Info } from "lucide-react";
 
@@ -31,6 +33,8 @@ interface TourDetail {
   destination: string;
   company_name?: string;
   image_url?: string;
+  rating_average?: number | null;
+  review_count?: number;
   itineraries: Itinerary[];
   departures: Departure[];
 }
@@ -138,6 +142,7 @@ export default function TourDetailPage() {
                     <span>Tổ chức bởi {tour.company_name}</span>
                   </div>
                 )}
+                <TourRating average={tour.rating_average} count={tour.review_count} />
                 <div className="flex gap-2 ml-auto">
                   <button
                     aria-label="Chia sẻ"
@@ -176,6 +181,16 @@ export default function TourDetailPage() {
                 )}
               </div>
             </div>
+
+            {!!tour.review_count && (
+              <div>
+                <h2 className="text-xl font-bold text-on-surface mb-1">Đánh giá của khách</h2>
+                <p className="text-sm text-on-surface-variant mb-4">
+                  Chỉ khách đã đi tour này mới viết được đánh giá.
+                </p>
+                <TourReviews tourId={tour.id} />
+              </div>
+            )}
           </div>
 
           <div className="lg:col-span-1">

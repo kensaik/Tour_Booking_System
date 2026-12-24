@@ -15,6 +15,7 @@ import { PublicService } from "../../services/public.service";
 import type { Destination, Tour } from "@/types/api";
 import { formatPrice } from "@/lib/format";
 import TourImage from "@/components/ui/TourImage";
+import TourRating from "@/components/ui/TourRating";
 
 const WHY_CHOOSE_US = [
   {
@@ -214,6 +215,7 @@ export default function HomePage() {
                       <Clock className="w-[18px] h-[18px]" />
                       <span className="text-xs font-medium">{tour.total_days} ngày</span>
                     </div>
+                    <TourRating average={tour.rating_average} count={tour.review_count} />
                   </div>
 
                   <div className="flex justify-between items-center pt-4 border-t border-outline-variant">

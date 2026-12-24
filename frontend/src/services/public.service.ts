@@ -21,6 +21,13 @@ export const PublicService = {
     return response.data;
   },
 
+  getTourReviews: async (id: string | number, page = 1) => {
+    const response = await api.get(`/public/tours/${id}/reviews`, {
+      params: { page, page_size: 5 },
+    });
+    return response.data;
+  },
+
   sendContactMessage: async (data: { name: string; email: string; message: string }) => {
     const response = await api.post("/public/contact", data);
     return response.data;
