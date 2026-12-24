@@ -4,6 +4,7 @@ import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CompanyService } from "@/services/company.service";
+import type { Tour } from "@/types/api";
 import PageHeader from "@/components/ui/PageHeader";
 import Toast, { ToastType } from "@/components/ui/Toast";
 
@@ -14,9 +15,9 @@ export default function CompanyAddDeparturePage() {
     queryFn: () => CompanyService.getMyTours(),
   });
 
-  const tours = response?.tours || [];
+  const tours: Tour[] = response?.tours || [];
 
-  const [selectedTour, setSelectedTour] = useState("");
+  const [selectedTour, setSelectedTour] = useState<number | "">("");
   const [tourSearch, setTourSearch] = useState("");
   const [showTourDropdown, setShowTourDropdown] = useState(false);
   const [departures, setDepartures] = useState([{ start_date: "", end_date: "", total_seats: 20 }]);

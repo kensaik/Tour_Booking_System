@@ -3,6 +3,8 @@ import { Calendar, Users, Eye } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { GuestService } from "@/services/guest.service";
 import { formatPrice, formatDate } from "@/lib/format";
+import { canPayBooking, hasStatus } from "@/lib/status";
+import { resumeCheckoutState } from "@/lib/checkout";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { useAuthStore } from "@/stores/authStore";
 import LoadingState from "@/components/ui/LoadingState";
@@ -16,10 +18,12 @@ interface Booking {
   num_people: number;
   total_price: number;
   tour?: {
+    id: number;
     name: string;
     image_url?: string;
   };
   departure?: {
+    id: number;
     start_date: string;
   };
 }
@@ -41,10 +45,10 @@ export default function MyTripsPage() {
   const bookings: Booking[] = response?.bookings || [];
 
   const activeTrips = bookings.filter(
-    (booking) => booking.booking_status !== "completed" && booking.booking_status !== "cancelled",
+    (booking) => !hasStatus(booking.booking_status, "completed", "cancelled"),
   );
-  const pastTrips = bookings.filter(
-    (booking) => booking.booking_status === "completed" || booking.booking_status === "cancelled",
+  const pastTrips = bookings.filter((booking) =>
+    hasStatus(booking.booking_status, "completed", "cancelled"),
   );
 
   if (!isAuthenticated) {
@@ -135,9 +139,10 @@ export default function MyTripsPage() {
                           <Eye className="w-4 h-4" />
                           Chi tiết
                         </button>
-                        {booking.payment_status === "pending" && (
+                        {canPayBooking(booking) && (
                           <Link
                             to="/checkout"
+                            state={resumeCheckoutState(booking)}
                             className="flex items-center gap-2 px-4 py-2 border border-primary text-primary rounded-lg hover:bg-primary/10 transition-colors text-sm font-medium"
                           >
                             Thanh toán ngay

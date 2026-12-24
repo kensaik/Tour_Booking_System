@@ -3,6 +3,8 @@ from datetime import datetime
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
+from src.constants import BookingStatus, PaymentStatus
+
 
 class NotificationService:
     _config = {
@@ -133,7 +135,7 @@ class NotificationService:
 
                     <p style="margin-top: 20px;">
                         <strong>Trạng thái thanh toán:</strong>
-                        {"Đã thanh toán" if booking.payment_status == "fully_paid" else "Chờ thanh toán"}
+                        {"Đã thanh toán" if booking.payment_status == PaymentStatus.FULLY_PAID else "Chờ thanh toán"}
                     </p>
 
                     <p>Chúng tôi sẽ liên hệ với bạn sớm nhất để xác nhận thông tin chi tiết.</p>
@@ -301,10 +303,10 @@ class NotificationService:
         tour = departure.tour
 
         status_text = {
-            "confirmed": "đã được xác nhận",
-            "cancelled": "đã bị hủy",
-            "completed": "đã hoàn thành",
-        }.get(new_status, f"đã được cập nhật thành {new_status}")
+            BookingStatus.CONFIRMED: "đã được xác nhận",
+            BookingStatus.CANCELLED: "đã bị hủy",
+            BookingStatus.COMPLETED: "đã hoàn thành",
+        }.get(new_status.upper(), f"đã được cập nhật thành {new_status}")
 
         subject = f"Cập nhật trạng thái đặt tour #{booking.id} - TourGo"
 

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { screen, within } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render-with-providers";
 
 vi.mock("@/services/guest.service", () => ({
@@ -9,6 +9,7 @@ vi.mock("@/services/guest.service", () => ({
 }));
 
 import { GuestService } from "@/services/guest.service";
+import { useAuthStore } from "@/stores/authStore";
 import MyTripsPage from "./MyTripsPage";
 
 describe("MyTripsPage", () => {
@@ -68,5 +69,44 @@ describe("MyTripsPage", () => {
     renderWithProviders(<MyTripsPage />);
 
     expect(screen.getByText(/vui lòng đăng nhập/i)).toBeInTheDocument();
+  });
+});
+
+describe("MyTripsPage with statuses as the API returns them", () => {
+  const booking = (id: number, booking_status: string, payment_status: string) => ({
+    id,
+    booking_status,
+    payment_status,
+    num_people: 2,
+    total_price: 5000000,
+    tour: { id: 1, name: `Tour ${id}`, image_url: null },
+    departure: { id: 9, start_date: "2026-06-01T00:00:00" },
+  });
+
+  afterEach(() => {
+    useAuthStore.setState({ user: null, token: null, isAuthenticated: false });
+  });
+
+  it("separates finished trips and offers payment only for unpaid ones", async () => {
+    vi.mocked(GuestService.getMyBookings).mockResolvedValue({
+      bookings: [
+        booking(1, "PENDING", "UNPAID"),
+        booking(2, "CONFIRMED", "FULLY_PAID"),
+        booking(3, "COMPLETED", "FULLY_PAID"),
+        booking(4, "CANCELLED", "UNPAID"),
+      ],
+    });
+
+    renderWithProviders(<MyTripsPage />, { authState: { isAuthenticated: true } });
+
+    const upcoming = (await screen.findByRole("heading", { name: /sắp tới/i })).closest("section")!;
+    const past = screen.getByRole("heading", { name: /đã hoàn thành/i }).closest("section")!;
+
+    expect(within(upcoming).getByText("Tour 1")).toBeInTheDocument();
+    expect(within(upcoming).getByText("Tour 2")).toBeInTheDocument();
+    expect(within(past).getByText("Tour 3")).toBeInTheDocument();
+    expect(within(past).getByText("Tour 4")).toBeInTheDocument();
+    expect(within(upcoming).queryByText("Tour 3")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /thanh toán ngay/i })).toHaveLength(1);
   });
 });

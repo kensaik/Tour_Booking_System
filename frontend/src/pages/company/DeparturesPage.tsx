@@ -4,6 +4,7 @@ import { Plus, Search, Calendar, Users, Edit, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CompanyService } from "@/services/company.service";
+import type { Departure } from "@/types/api";
 import { formatPrice, formatDate } from "@/lib/format";
 import StatusBadge from "@/components/ui/StatusBadge";
 import Toast, { ToastType } from "@/components/ui/Toast";
@@ -23,10 +24,10 @@ export default function CompanyDeparturesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterDate, setFilterDate] = useState("");
   const [filterStatus, setFilterStatus] = useState("Tất cả");
-  const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState<number | null>(null);
   const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
 
-  const departures = response?.departures || [];
+  const departures: Departure[] = response?.departures || [];
 
   const filteredDepartures = departures.filter((dep) => {
     const matchesSearch =
@@ -41,7 +42,7 @@ export default function CompanyDeparturesPage() {
     return matchesSearch && matchesDate && matchesStatus;
   });
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: number) => {
     try {
       await CompanyService.deleteDeparture(id);
       setToast({ message: "Xóa lịch khởi hành thành công", type: "success" });
@@ -238,7 +239,8 @@ export default function CompanyDeparturesPage() {
         title="Xác nhận xóa"
         message="Bạn có chắc chắn muốn xóa lịch khởi hành này không? Hành động này không thể hoàn tác."
         onConfirm={() => isDeleting && handleDelete(isDeleting)}
-        onCancel={() => setIsDeleting(null)}
+        onClose={() => setIsDeleting(null)}
+        type="danger"
       />
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}

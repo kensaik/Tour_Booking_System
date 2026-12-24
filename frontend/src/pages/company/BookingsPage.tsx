@@ -3,6 +3,8 @@ import { Search, Download, Eye, CheckCircle, XCircle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { CompanyService } from "@/services/company.service";
 import { formatPrice, formatDate } from "@/lib/format";
+import { BOOKING_STATUS, PAYMENT_STATUS, hasStatus } from "@/lib/status";
+import { downloadCsv } from "@/lib/csv";
 import StatusBadge from "@/components/ui/StatusBadge";
 import Modal from "@/components/ui/Modal";
 import LoadingState from "@/components/ui/LoadingState";
@@ -34,7 +36,6 @@ export default function CompanyBookingsPage() {
   const [paymentFilter, setPaymentFilter] = useState("Tất cả thanh toán");
   const [confirmCancelId, setConfirmCancelId] = useState<number | null>(null);
   const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
-  const [isExporting, setIsExporting] = useState(false);
   const [viewingBooking, setViewingBooking] = useState<Booking | null>(null);
 
   const {
@@ -58,15 +59,15 @@ export default function CompanyBookingsPage() {
 
     const matchesStatus =
       statusFilter === "Tất cả trạng thái" ||
-      (statusFilter === "Đã xác nhận" && booking.booking_status === "confirmed") ||
-      (statusFilter === "Chờ xác nhận" && booking.booking_status === "pending") ||
-      (statusFilter === "Đã hủy" && booking.booking_status === "cancelled");
+      (statusFilter === "Đã xác nhận" && hasStatus(booking.booking_status, "confirmed")) ||
+      (statusFilter === "Chờ xác nhận" && hasStatus(booking.booking_status, "pending")) ||
+      (statusFilter === "Đã hủy" && hasStatus(booking.booking_status, "cancelled"));
 
     const matchesPayment =
       paymentFilter === "Tất cả thanh toán" ||
-      (paymentFilter === "Đã thanh toán" && booking.payment_status === "fully_paid") ||
+      (paymentFilter === "Đã thanh toán" && hasStatus(booking.payment_status, "fully_paid")) ||
       (paymentFilter === "Chưa thanh toán" &&
-        (booking.payment_status === "unpaid" || booking.payment_status === "pending"));
+        hasStatus(booking.payment_status, "unpaid", "pending"));
 
     return matchesSearch && matchesStatus && matchesPayment;
   });
@@ -87,11 +88,40 @@ export default function CompanyBookingsPage() {
   };
 
   const handleExport = () => {
-    setIsExporting(true);
-    setTimeout(() => {
-      setIsExporting(false);
-      setToast({ message: "Đã xuất file Excel thành công", type: "success" });
-    }, 1500);
+    if (filteredBookings.length === 0) {
+      setToast({ message: "Không có đơn nào để xuất", type: "error" });
+      return;
+    }
+
+    const today = new Date().toLocaleDateString("en-CA");
+    downloadCsv(`don-dat-tour-${today}.csv`, [
+      [
+        "Mã đơn",
+        "Khách hàng",
+        "Số điện thoại",
+        "Tour",
+        "Ngày khởi hành",
+        "Số khách",
+        "Tổng tiền (VNĐ)",
+        "Trạng thái",
+        "Thanh toán",
+      ],
+      ...filteredBookings.map((booking) => [
+        booking.id,
+        booking.guest_name,
+        booking.guest_phone,
+        booking.tour?.name,
+        booking.departure ? formatDate(booking.departure.start_date) : "",
+        booking.num_people,
+        booking.total_price,
+        BOOKING_STATUS[booking.booking_status.toLowerCase()]?.label ?? booking.booking_status,
+        PAYMENT_STATUS[booking.payment_status.toLowerCase()]?.label ?? booking.payment_status,
+      ]),
+    ]);
+    setToast({
+      message: `Đã xuất ${filteredBookings.length} đơn ra file CSV, mở được bằng Excel`,
+      type: "success",
+    });
   };
 
   if (isLoading)
@@ -116,11 +146,10 @@ export default function CompanyBookingsPage() {
         />
         <button
           onClick={handleExport}
-          disabled={isExporting}
           className="inline-flex items-center gap-2 bg-surface-container-lowest hover:bg-surface-container text-on-surface font-medium px-4 py-2 rounded-lg border border-outline-variant transition-colors disabled:opacity-50"
         >
           <Download className="w-4 h-4" />
-          {isExporting ? "Đang xuất..." : "Xuất Excel"}
+          Xuất Excel
         </button>
       </div>
 
@@ -231,7 +260,7 @@ export default function CompanyBookingsPage() {
                       >
                         <Eye className="w-4 h-4" />
                       </button>
-                      {booking.booking_status === "pending" && (
+                      {hasStatus(booking.booking_status, "pending") && (
                         <>
                           <button
                             onClick={() => handleUpdateStatus(booking.id, "confirmed")}
@@ -268,8 +297,9 @@ export default function CompanyBookingsPage() {
         title="Xác nhận hủy đơn"
         message="Bạn có chắc chắn muốn hủy đơn đặt tour này không? Hành động này sẽ hoàn lại chỗ trống cho tour."
         onConfirm={() => confirmCancelId && handleUpdateStatus(confirmCancelId, "cancelled")}
-        onCancel={() => setConfirmCancelId(null)}
-        variant="error"
+        onClose={() => setConfirmCancelId(null)}
+        type="danger"
+        cancelLabel="Đóng"
       />
 
       <Modal
@@ -337,7 +367,7 @@ export default function CompanyBookingsPage() {
               </div>
             </div>
 
-            {viewingBooking.booking_status.toLowerCase() === "pending" ? (
+            {hasStatus(viewingBooking.booking_status, "pending") ? (
               <div className="flex gap-3 mt-6">
                 <button
                   onClick={() => {

@@ -1,6 +1,16 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Mail, Lock, Eye, EyeOff, User, Phone, ArrowLeft, CheckCircle, Building2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import {
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  User,
+  Phone,
+  ArrowLeft,
+  CheckCircle,
+  Building2,
+} from "lucide-react";
 import { AuthService } from "@/services/auth.service";
 
 export default function RegisterPage() {
@@ -19,7 +29,6 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const navigate = useNavigate();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -153,7 +162,10 @@ export default function RegisterPage() {
 
                 {formData.role === "COMPANY" && (
                   <div className="animate-in fade-in slide-in-from-top-2">
-                    <label htmlFor="companyName" className="block text-sm font-medium text-on-surface mb-2">
+                    <label
+                      htmlFor="companyName"
+                      className="block text-sm font-medium text-on-surface mb-2"
+                    >
                       Tên công ty / Đơn vị lữ hành
                     </label>
                     <div className="relative">
@@ -256,11 +268,7 @@ export default function RegisterPage() {
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface transition-colors"
                     >
-                      {showPassword ? (
-                        <EyeOff className="w-5 h-5" />
-                      ) : (
-                        <Eye className="w-5 h-5" />
-                      )}
+                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
                   </div>
 

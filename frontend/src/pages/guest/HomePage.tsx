@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { PublicService } from "../../services/public.service";
+import type { Destination, Tour } from "@/types/api";
 import { formatPrice } from "@/lib/format";
 
 const WHY_CHOOSE_US = [
@@ -49,13 +50,13 @@ export default function HomePage() {
     queryKey: ["destinations"],
     queryFn: PublicService.getDestinations,
   });
-  const destinations = destinationsData?.destinations || [];
+  const destinations: Destination[] = destinationsData?.destinations || [];
 
   const { data: toursData, isLoading: isLoadingTours } = useQuery({
     queryKey: ["tours", "featured"],
     queryFn: () => PublicService.getTours(),
   });
-  const featuredTours = toursData?.tours?.slice(0, 3) || [];
+  const featuredTours: Tour[] = toursData?.tours?.slice(0, 3) || [];
 
   const handleSearch = () => {
     const params = new URLSearchParams();

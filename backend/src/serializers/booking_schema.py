@@ -12,6 +12,7 @@ class PaymentSchema(Schema):
 
 class BookingSchema(Schema):
     id = fields.Int(dump_only=True)
+    guest_id = fields.Int(dump_only=True)
     num_people = fields.Int(required=True)
     total_price = fields.Float(dump_only=True)
     payment_status = fields.Str(dump_only=True)

@@ -1,5 +1,6 @@
 from flask import current_app
 
+from src.constants import BookingStatus, TourStatus
 from src.extensions import db
 from src.models.tour import Destination
 from src.models.user import CompanyProfile, User
@@ -170,7 +171,7 @@ class AdminService:
         total_companies = CompanyProfile.query.count()
         approved_companies = CompanyProfile.query.filter_by(is_approved=True).count()
 
-        total_tours = Tour.query.filter_by(status="active").count()
+        total_tours = Tour.query.filter(Tour.status.ilike(TourStatus.ACTIVE)).count()
 
         total_guests = GuestProfile.query.count()
 
@@ -179,13 +180,18 @@ class AdminService:
             .join(Booking, Payment.booking_id == Booking.id)
             .join(Departure, Booking.departure_id == Departure.id)
             .join(Tour, Departure.tour_id == Tour.id)
-            .filter(Booking.booking_status == "confirmed", Payment.status == "SUCCESS")
+            .filter(
+                Booking.booking_status == BookingStatus.CONFIRMED,
+                Payment.status == "SUCCESS",
+            )
             .scalar()
             or 0
         )
 
         total_bookings = Booking.query.count()
-        pending_bookings = Booking.query.filter_by(booking_status="pending").count()
+        pending_bookings = Booking.query.filter_by(
+            booking_status=BookingStatus.PENDING
+        ).count()
 
         return {
             "total_companies": total_companies,

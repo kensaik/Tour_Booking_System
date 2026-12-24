@@ -5,6 +5,8 @@ import {
   TOUR_STATUS,
   COMPANY_STATUS,
   DEPARTURE_STATUS,
+  canPayBooking,
+  hasStatus,
 } from "./status";
 
 const registries = [
@@ -35,5 +37,31 @@ describe("status registries", () => {
     for (const key of Object.keys(BOOKING_STATUS)) {
       expect(BOOKING_STATUS[key].icon).toBeDefined();
     }
+  });
+});
+
+describe("hasStatus", () => {
+  it("matches API statuses regardless of case", () => {
+    expect(hasStatus("COMPLETED", "completed")).toBe(true);
+    expect(hasStatus("completed", "completed", "cancelled")).toBe(true);
+    expect(hasStatus("PENDING", "completed", "cancelled")).toBe(false);
+  });
+
+  it("returns false for a missing status", () => {
+    expect(hasStatus(undefined, "pending")).toBe(false);
+    expect(hasStatus(null, "pending")).toBe(false);
+  });
+});
+
+describe("canPayBooking", () => {
+  it.each([
+    ["PENDING", "UNPAID", true],
+    ["CONFIRMED", "UNPAID", true],
+    ["PENDING", "FULLY_PAID", false],
+    ["PENDING", "DEPOSIT_PAID", false],
+    ["CANCELLED", "UNPAID", false],
+    ["COMPLETED", "UNPAID", false],
+  ])("booking %s with payment %s -> %s", (booking_status, payment_status, expected) => {
+    expect(canPayBooking({ booking_status, payment_status })).toBe(expected);
   });
 });

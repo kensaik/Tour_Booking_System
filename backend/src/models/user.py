@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from src.constants import UserRole
+from src.constants import BookingStatus, TourStatus, UserRole
 from src.extensions import db
 
 
@@ -55,7 +55,7 @@ class CompanyProfile(db.Model):
             .join(Tour, Departure.tour_id == Tour.id)
             .filter(
                 Tour.company_id == self.id,
-                Booking.booking_status == "confirmed",
+                Booking.booking_status == BookingStatus.CONFIRMED,
                 Payment.status == "SUCCESS",
             )
             .scalar()
@@ -65,7 +65,9 @@ class CompanyProfile(db.Model):
 
     @property
     def tours_count(self):
-        return self.tours.filter_by(status="active").count()
+        from src.models.tour import Tour
+
+        return self.tours.filter(Tour.status.ilike(TourStatus.ACTIVE)).count()
 
     @property
     def bookings_count(self):

@@ -116,4 +116,4 @@ jobs:
 
       - name: TypeScript check
         if: steps.detect.outputs.exists == 'true'
-        run: npx tsc --noEmit
+        run: npx tsc -b

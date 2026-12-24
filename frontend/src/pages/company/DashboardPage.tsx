@@ -2,6 +2,8 @@ import CompanyLayout from "@/components/company/CompanyLayout";
 import { Users, Globe, DollarSign, BookOpen } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { CompanyService } from "@/services/company.service";
+import type { CompanyBooking, Departure, Tour } from "@/types/api";
+import { hasStatus } from "@/lib/status";
 import { formatPrice, formatDate } from "@/lib/format";
 import StatsCard from "@/components/ui/StatsCard";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -29,22 +31,20 @@ export default function CompanyDashboardPage() {
     enabled: !!user && !!isApproved,
   });
 
-  const bookings = bookingsData?.bookings || [];
-  const tours = toursData?.tours || [];
-  const departures = departuresData?.departures || [];
+  const bookings: CompanyBooking[] = bookingsData?.bookings || [];
+  const tours: Tour[] = toursData?.tours || [];
+  const departures: Departure[] = departuresData?.departures || [];
 
   const totalRevenue = bookings
-    .filter((booking) => {
-      const pStatus = booking.payment_status?.toLowerCase();
-      const bStatus = booking.booking_status?.toLowerCase();
-      return (pStatus === "fully_paid" || pStatus === "deposit_paid") && bStatus === "confirmed";
-    })
+    .filter(
+      (booking) =>
+        hasStatus(booking.payment_status, "fully_paid", "deposit_paid") &&
+        hasStatus(booking.booking_status, "confirmed"),
+    )
     .reduce((sum: number, booking) => sum + booking.total_price, 0);
   const totalBookings = bookings.length;
-  const totalCustomers = new Set(bookings.map((booking) => booking.user_id)).size;
-  const activeTours = tours.filter(
-    (tour) => tour.status === "active" || tour.status === "approved",
-  ).length;
+  const totalCustomers = new Set(bookings.map((booking) => booking.guest_id)).size;
+  const activeTours = tours.filter((tour) => hasStatus(tour.status, "active", "approved")).length;
 
   const recentBookings = [...bookings]
     .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
@@ -109,7 +109,7 @@ export default function CompanyDashboardPage() {
                   >
                     <div>
                       <p className="font-medium text-on-surface">
-                        {booking.tour?.name || `Tour #${booking.tour_id}`}
+                        {booking.tour?.name || `Tour #${booking.tour?.id}`}
                       </p>
                       <p className="text-sm text-on-surface-variant">{booking.guest_name}</p>
                     </div>

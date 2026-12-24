@@ -1,5 +1,20 @@
 import { CheckCircle, Clock, XCircle } from "lucide-react";
 
+// The API returns statuses in upper case ("PENDING"); the maps below use lower case.
+export function hasStatus(status: string | null | undefined, ...expected: string[]): boolean {
+  return !!status && expected.includes(status.toLowerCase());
+}
+
+export function canPayBooking(booking: {
+  booking_status?: string;
+  payment_status?: string;
+}): boolean {
+  return (
+    hasStatus(booking.payment_status, "unpaid", "pending") &&
+    hasStatus(booking.booking_status, "pending", "confirmed")
+  );
+}
+
 export const BOOKING_STATUS: Record<
   string,
   { label: string; colorClass: string; icon: typeof CheckCircle }

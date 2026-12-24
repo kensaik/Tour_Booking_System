@@ -59,7 +59,7 @@ docker compose exec backend python -m database.seed
 
 ### Truy cập
 
-- Frontend: <http://localhost:5173>
+- Frontend: <http://localhost:3000>
 - Backend API: <http://localhost:5000> (health check: `GET /api/health`)
 
 ### Tài khoản test (chỉ dành cho dev/test)
