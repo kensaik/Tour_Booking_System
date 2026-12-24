@@ -163,7 +163,7 @@ export default function MyTripsPage() {
         </section>
 
         <section>
-          <h2 className="text-xl font-semibold text-on-surface mb-4">Chuyến đi đã hoàn thành</h2>
+          <h2 className="text-xl font-semibold text-on-surface mb-4">Đã hoàn thành hoặc đã hủy</h2>
           {pastTrips.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {pastTrips.map((booking) => (
@@ -188,7 +188,9 @@ export default function MyTripsPage() {
                   <div className="p-4">
                     <p className="text-xs text-on-surface-variant mb-1">#{booking.id}</p>
                     <h3 className="font-medium text-on-surface line-clamp-1 mb-2">
-                      {booking.tour?.name}
+                      <Link to={`/bookings/${booking.id}`} className="hover:text-primary">
+                        {booking.tour?.name}
+                      </Link>
                     </h3>
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-on-surface-variant">

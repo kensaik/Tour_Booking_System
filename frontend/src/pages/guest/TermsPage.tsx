@@ -1,4 +1,5 @@
 import TextPage from "@/components/ui/TextPage";
+import { CANCELLATION_FEES } from "@/lib/cancellation";
 
 const SECTIONS = [
   {
@@ -18,7 +19,9 @@ const SECTIONS = [
     heading: "Đặt và hủy tour",
     paragraphs: [
       "Khi đặt tour, bạn cần nhập đúng họ tên, email và số điện thoại để công ty liên hệ.",
-      "Hiện bạn chưa tự hủy đơn trên web được. Hãy gửi yêu cầu kèm mã đặt tour ở trang Liên hệ.",
+      "Bạn tự hủy đơn được trong trang chi tiết đơn, trước giờ khởi hành. Đơn chưa thanh toán được hủy miễn phí. Đơn đã thanh toán chịu phí theo số ngày còn lại trước ngày đi, tính trên tổng tiền tour:",
+      ...CANCELLATION_FEES.map((tier) => `${tier.when}: ${tier.percent}%.`),
+      "Phí hủy không vượt quá số tiền bạn đã trả. Bạn thấy số tiền được hoàn trước khi xác nhận hủy. Công ty tổ chức tour chịu trách nhiệm hoàn khoản này cho bạn.",
     ],
   },
   {

@@ -1,9 +1,13 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, MapPin, Calendar, Users, CreditCard, Printer } from "lucide-react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { GuestService } from "@/services/guest.service";
 import { formatPrice, formatDate } from "@/lib/format";
 import { canPayBooking } from "@/lib/status";
+import { canCancelBooking, refundLabel } from "@/lib/cancellation";
+import CancelBookingModal from "@/components/ui/CancelBookingModal";
+import Toast from "@/components/ui/Toast";
 import { resumeCheckoutState } from "@/lib/checkout";
 import StatusBadge from "@/components/ui/StatusBadge";
 import LoadingState from "@/components/ui/LoadingState";
@@ -12,6 +16,8 @@ import ErrorState from "@/components/ui/ErrorState";
 export default function BookingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [showCancel, setShowCancel] = useState(false);
+  const [justCancelled, setJustCancelled] = useState(false);
 
   const {
     data: response,
@@ -140,6 +146,34 @@ export default function BookingDetailPage() {
                   Thanh toán ngay
                 </button>
               )}
+
+              {canCancelBooking(booking) && (
+                <button
+                  onClick={() => setShowCancel(true)}
+                  className="w-full mt-3 border border-error/40 text-error hover:bg-error-container/40 font-semibold py-3 rounded-lg transition-colors print:hidden"
+                >
+                  Hủy đơn
+                </button>
+              )}
+
+              {booking.cancellation && (
+                <div className="space-y-3 border-t border-outline-variant pt-4 text-sm">
+                  <p className="font-semibold text-on-surface">Bạn đã hủy đơn này</p>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-on-surface-variant">Phí hủy</span>
+                    <span className="font-medium">
+                      {formatPrice(booking.cancellation.fee_amount)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-on-surface-variant">Số tiền hoàn</span>
+                    <span className="font-medium">
+                      {formatPrice(booking.cancellation.refund_amount)}
+                    </span>
+                  </div>
+                  <p className="text-on-surface-variant">{refundLabel(booking.cancellation)}</p>
+                </div>
+              )}
             </div>
 
             <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 print:hidden">
@@ -156,6 +190,20 @@ export default function BookingDetailPage() {
           </div>
         </div>
       </div>
+
+      {showCancel && (
+        <CancelBookingModal
+          bookingId={booking.id}
+          onClose={() => setShowCancel(false)}
+          onCancelled={() => {
+            setShowCancel(false);
+            setJustCancelled(true);
+          }}
+        />
+      )}
+      {justCancelled && (
+        <Toast message="Đã hủy đơn" type="success" onClose={() => setJustCancelled(false)} />
+      )}
     </div>
   );
 }

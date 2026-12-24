@@ -6,6 +6,7 @@ import { GuestService } from "@/services/guest.service";
 import { formatPrice, formatDate } from "@/lib/format";
 import type { CheckoutState } from "@/lib/checkout";
 import Modal from "@/components/ui/Modal";
+import CancellationPolicy from "@/components/ui/CancellationPolicy";
 import TourImage from "@/components/ui/TourImage";
 import { AlertCircle } from "lucide-react";
 
@@ -348,6 +349,11 @@ export default function CheckoutPage() {
                   <span>Tổng cộng</span>
                   <span className="text-primary">{formatPrice(totalAmount)}</span>
                 </div>
+              </div>
+
+              <div className="border-t border-outline-variant mt-4 pt-4">
+                <h4 className="font-semibold text-on-surface mb-2">Phí hủy tour</h4>
+                <CancellationPolicy />
               </div>
             </div>
           </div>

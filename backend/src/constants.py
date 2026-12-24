@@ -27,6 +27,12 @@ class BookingStatus:
     CANCELLED = "CANCELLED"
 
 
+class RefundStatus:
+    NOT_REQUIRED = "NOT_REQUIRED"
+    PENDING = "PENDING"
+    REFUNDED = "REFUNDED"
+
+
 class UserRole:
     ADMIN = "ADMIN"
     COMPANY = "COMPANY"

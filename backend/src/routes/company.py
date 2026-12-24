@@ -6,6 +6,7 @@ from src.models.user import User
 from src.serializers.booking_schema import BookingSchema
 from src.serializers.tour_schema import TourSchema
 from src.serializers.user_schema import CompanyProfileSchema
+from src.services.cancellation_service import CancellationService
 from src.services.company_service import CompanyService
 from src.utils.auth import company_required
 
@@ -220,6 +221,15 @@ def get_booking_detail(id):
         ), 404
 
     return jsonify(booking=BookingSchema().dump(booking)), 200
+
+
+@company_bp.route("/bookings/<int:id>/refund", methods=["PUT"])
+@company_required()
+def mark_booking_refunded(id):
+    result = CancellationService.mark_refunded(get_current_company_id(), id)
+    if "error" in result:
+        return jsonify(error="Bad Request", message=result["error"]), result["status"]
+    return jsonify(booking=BookingSchema().dump(result["booking"])), 200
 
 
 @company_bp.route("/bookings/<int:id>/status", methods=["PUT"])

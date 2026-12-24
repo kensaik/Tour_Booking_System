@@ -5,6 +5,7 @@ from src.extensions import db
 from src.models.booking import Booking
 from src.models.tour import Departure, Destination, Tour, TourItinerary
 from src.models.user import CompanyProfile
+from src.services.cancellation_service import CancellationService
 
 
 class CompanyService:
@@ -333,7 +334,7 @@ class CompanyService:
 
     @staticmethod
     def update_booking_status(company_id, booking_id, new_status):
-        booking = db.session.get(Booking, booking_id)
+        booking = db.session.get(Booking, booking_id, with_for_update=True)
         if (
             not booking
             or not booking.departure
@@ -350,6 +351,8 @@ class CompanyService:
         ]:
             return {"error": "Invalid booking status", "status": 400}
 
+        # Lock the departure too: booking.departure is this same, refreshed object.
+        db.session.get(Departure, booking.departure_id, with_for_update=True)
         old_status = booking.booking_status
 
         if (
@@ -361,6 +364,8 @@ class CompanyService:
             old_status == BookingStatus.CANCELLED
             and new_status != BookingStatus.CANCELLED
         ):
+            if CancellationService.lock_cancellation(booking.id):
+                return {"error": "Khách đã tự hủy đơn này", "status": 400}
             if booking.departure.available_seats < booking.num_people:
                 return {
                     "error": "Not enough available seats to restore this booking",

@@ -140,6 +140,10 @@ class TestUpdateBookingStatus:
         booking.departure.tour.company_id = 1
         booking.departure.available_seats = 0
         booking.booking_status = BookingStatus.CANCELLED
+        mocker.patch(
+            "src.services.company_service.CancellationService.lock_cancellation",
+            return_value=None,
+        )
         booking.num_people = 2
         mocker.patch(
             "src.services.company_service.db.session.get", return_value=booking

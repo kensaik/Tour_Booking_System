@@ -36,6 +36,19 @@ export const GuestService = {
     return response.data;
   },
 
+  async getCancellationQuote(id: number | string) {
+    const response = await api.get(`/guest/bookings/${id}/cancellation`);
+    return response.data;
+  },
+
+  // Sends the refund the guest saw, so the server can refuse if it has changed.
+  async cancelBooking(id: number | string, refundAmount: number) {
+    const response = await api.post(`/guest/bookings/${id}/cancellation`, {
+      refund_amount: refundAmount,
+    });
+    return response.data;
+  },
+
   async createPayment(bookingId: number | string, amount: number, paymentMethod: string) {
     const response = await api.post("/guest/payments", {
       booking_id: bookingId,
