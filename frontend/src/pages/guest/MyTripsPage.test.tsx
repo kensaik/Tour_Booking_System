@@ -109,4 +109,22 @@ describe("MyTripsPage with statuses as the API returns them", () => {
     expect(within(upcoming).queryByText("Tour 3")).not.toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /thanh toán ngay/i })).toHaveLength(1);
   });
+
+  it("moves a trip that is over to the past and asks for a review once", async () => {
+    vi.mocked(GuestService.getMyBookings).mockResolvedValue({
+      bookings: [
+        { ...booking(1, "CONFIRMED", "FULLY_PAID"), can_review: true, review: null },
+        { ...booking(2, "CONFIRMED", "FULLY_PAID"), can_review: true, review: { rating: 5 } },
+      ],
+    });
+    renderWithProviders(<MyTripsPage />, { authState: { isAuthenticated: true } });
+
+    const past = (await screen.findByRole("heading", { name: /đã hoàn thành/i })).closest(
+      "section",
+    )!;
+    expect(within(past).getByText("Tour 1")).toBeInTheDocument();
+    expect(within(past).getByText("Tour 2")).toBeInTheDocument();
+    const links = screen.getAllByRole("link", { name: "Viết đánh giá" });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/bookings/1"]);
+  });
 });

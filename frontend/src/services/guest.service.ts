@@ -49,6 +49,11 @@ export const GuestService = {
     return response.data;
   },
 
+  async saveReview(bookingId: number | string, rating: number, comment: string) {
+    const response = await api.put(`/guest/bookings/${bookingId}/review`, { rating, comment });
+    return response.data;
+  },
+
   async createPayment(bookingId: number | string, amount: number, paymentMethod: string) {
     const response = await api.post("/guest/payments", {
       booking_id: bookingId,

@@ -15,6 +15,8 @@ export interface Tour {
   status: string;
   description?: string;
   image_url?: string;
+  rating_average?: number | null;
+  review_count?: number;
 }
 
 export interface Departure {

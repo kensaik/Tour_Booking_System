@@ -1,5 +1,8 @@
 from marshmallow import Schema, fields
 
+from src.serializers.review_schema import ReviewSchema
+from src.services.review_service import ReviewService
+
 
 class PaymentSchema(Schema):
     id = fields.Int(dump_only=True)
@@ -34,6 +37,8 @@ class BookingSchema(Schema):
     contact_phone = fields.Str()
     notes = fields.Str()
     cancellation = fields.Nested(CancellationSchema, dump_only=True)
+    review = fields.Nested(ReviewSchema, dump_only=True)
+    can_review = fields.Function(ReviewService.can_review)
 
     guest_name = fields.Method("get_guest_name")
     guest_phone = fields.Method("get_guest_phone")

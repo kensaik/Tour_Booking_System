@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/format";
 import LoadingState from "@/components/ui/LoadingState";
 import EmptyState from "@/components/ui/EmptyState";
 import TourImage from "@/components/ui/TourImage";
+import TourRating from "@/components/ui/TourRating";
 
 interface Tour {
   id: number;
@@ -16,6 +17,8 @@ interface Tour {
   destination?: string;
   image_url?: string;
   created_at?: string;
+  rating_average?: number | null;
+  review_count?: number;
 }
 
 export default function GuestToursPage() {
@@ -208,6 +211,7 @@ export default function GuestToursPage() {
                       <Clock className="w-3 h-3" />
                       <span className="text-xs">{tour.total_days} ngày</span>
                     </div>
+                    <TourRating average={tour.rating_average} count={tour.review_count} />
                   </div>
                   <div className="flex justify-between items-center pt-3 border-t border-outline-variant">
                     <div>
@@ -254,6 +258,7 @@ export default function GuestToursPage() {
                         <Clock className="w-4 h-4" />
                         <span>{tour.total_days} ngày</span>
                       </div>
+                      <TourRating average={tour.rating_average} count={tour.review_count} />
                     </div>
                   </div>
                   <div className="flex justify-between items-center mt-4">

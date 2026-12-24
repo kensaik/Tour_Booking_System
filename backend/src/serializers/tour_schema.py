@@ -46,6 +46,9 @@ class TourSchema(Schema):
     status = fields.Str()
     image_url = fields.Str()
     created_at = fields.DateTime(dump_only=True)
+    # Only present where ReviewService.attach_ratings has run (public pages).
+    rating_average = fields.Float(dump_only=True)
+    review_count = fields.Int(dump_only=True)
 
     itineraries = fields.Method("get_itineraries")
     departures = fields.Method("get_valid_departures")

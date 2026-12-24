@@ -7,6 +7,8 @@ import { formatPrice, formatDate } from "@/lib/format";
 import { canPayBooking } from "@/lib/status";
 import { canCancelBooking, refundLabel } from "@/lib/cancellation";
 import CancelBookingModal from "@/components/ui/CancelBookingModal";
+import ReviewModal from "@/components/ui/ReviewModal";
+import Stars from "@/components/ui/Stars";
 import Toast from "@/components/ui/Toast";
 import { resumeCheckoutState } from "@/lib/checkout";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -17,7 +19,8 @@ export default function BookingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [showCancel, setShowCancel] = useState(false);
-  const [justCancelled, setJustCancelled] = useState(false);
+  const [showReview, setShowReview] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const {
     data: response,
@@ -96,6 +99,34 @@ export default function BookingDetailPage() {
                 </div>
               </div>
             </div>
+
+            {(booking.can_review || booking.review) && (
+              <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm print:hidden">
+                <h2 className="text-lg font-bold text-on-surface mb-2">Đánh giá của bạn</h2>
+                {booking.review ? (
+                  <>
+                    <Stars rating={booking.review.rating} />
+                    {booking.review.comment && (
+                      <p className="mt-2 text-on-surface-variant whitespace-pre-line break-words">
+                        {booking.review.comment}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-on-surface-variant">
+                    Chuyến đi đã kết thúc. Nhận xét của bạn giúp khách sau chọn tour dễ hơn.
+                  </p>
+                )}
+                {booking.can_review && (
+                  <button
+                    onClick={() => setShowReview(true)}
+                    className="block mt-4 px-4 py-2 border border-primary text-primary rounded-lg hover:bg-primary/10 transition-colors text-sm font-medium"
+                  >
+                    {booking.review ? "Sửa đánh giá" : "Viết đánh giá"}
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm">
               <h2 className="text-lg font-bold text-on-surface mb-4">Thông tin liên hệ</h2>
@@ -197,13 +228,23 @@ export default function BookingDetailPage() {
           onClose={() => setShowCancel(false)}
           onCancelled={() => {
             setShowCancel(false);
-            setJustCancelled(true);
+            setNotice("Đã hủy đơn");
           }}
         />
       )}
-      {justCancelled && (
-        <Toast message="Đã hủy đơn" type="success" onClose={() => setJustCancelled(false)} />
+      {showReview && (
+        <ReviewModal
+          bookingId={booking.id}
+          tourName={booking.tour?.name}
+          review={booking.review}
+          onClose={() => setShowReview(false)}
+          onSaved={() => {
+            setShowReview(false);
+            setNotice("Cảm ơn bạn đã đánh giá");
+          }}
+        />
       )}
+      {notice && <Toast message={notice} type="success" onClose={() => setNotice(null)} />}
     </div>
   );
 }

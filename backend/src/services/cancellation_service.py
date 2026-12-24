@@ -1,20 +1,14 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 from src.constants import BookingStatus, PaymentStatus, RefundStatus
 from src.extensions import db
 from src.models.booking import Booking, BookingCancellation
 from src.models.tour import Departure
+from src.utils.local_time import vietnam_now
 
 # (minimum days before departure, fee as % of the tour price), longest first.
 # The web app shows the same table: frontend/src/lib/cancellation.ts
 CANCELLATION_FEES = ((15, 10), (8, 50), (6, 70), (0, 100))
-
-VIETNAM_TIME = timezone(timedelta(hours=7))
-
-
-def vietnam_now():
-    """Naive local time, comparable with the departure times companies enter."""
-    return datetime.now(VIETNAM_TIME).replace(tzinfo=None)
 
 
 def fee_percent_for(days_before):

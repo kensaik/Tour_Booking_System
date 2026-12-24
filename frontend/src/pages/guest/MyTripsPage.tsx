@@ -18,6 +18,8 @@ interface Booking {
   payment_status: string;
   num_people: number;
   total_price: number;
+  can_review?: boolean; // the trip is over
+  review?: { rating: number } | null;
   tour?: {
     id: number;
     name: string;
@@ -45,12 +47,10 @@ export default function MyTripsPage() {
 
   const bookings: Booking[] = response?.bookings || [];
 
-  const activeTrips = bookings.filter(
-    (booking) => !hasStatus(booking.booking_status, "completed", "cancelled"),
-  );
-  const pastTrips = bookings.filter((booking) =>
-    hasStatus(booking.booking_status, "completed", "cancelled"),
-  );
+  const isPast = (booking: Booking) =>
+    hasStatus(booking.booking_status, "completed", "cancelled") || !!booking.can_review;
+  const activeTrips = bookings.filter((booking) => !isPast(booking));
+  const pastTrips = bookings.filter(isPast);
 
   if (!isAuthenticated) {
     return (
@@ -198,6 +198,14 @@ export default function MyTripsPage() {
                       </span>
                       <span className="font-medium">{formatPrice(booking.total_price)}</span>
                     </div>
+                    {booking.can_review && !booking.review && (
+                      <Link
+                        to={`/bookings/${booking.id}`}
+                        className="inline-block mt-3 text-sm font-semibold text-primary hover:underline"
+                      >
+                        Viết đánh giá
+                      </Link>
+                    )}
                   </div>
                 </div>
               ))}
