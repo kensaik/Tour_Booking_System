@@ -8,7 +8,7 @@ from tests.conftest import (
     make_tour,
 )
 
-from src.constants import PaymentStatus
+from src.constants import BookingStatus, PaymentStatus
 
 
 def test_book_departure_success_returns_201(client, auth_client):
@@ -237,3 +237,48 @@ def test_get_my_payments_filter_by_booking(client, auth_client):
     payments = res.get_json()["payments"]
     assert len(payments) == 1
     assert payments[0]["amount"] == 100
+
+
+def _pay(client, booking, amount):
+    return client.post(
+        "/api/guest/payments",
+        json={"booking_id": booking.id, "amount": amount, "payment_method": "VNPAY"},
+    )
+
+
+def test_paying_twice_is_rejected_and_recorded_once(client, auth_client):
+    guest = make_guest()
+    dep = make_departure(make_tour(make_company(approved=True), price=1000.0))
+    booking = make_booking(guest, dep)
+    api = auth_client(guest)
+
+    assert _pay(api, booking, 1000).status_code == 201
+    second = _pay(api, booking, 1000)
+
+    assert second.status_code == 400
+    assert "already paid" in second.get_json()["message"]
+    assert booking.payments.count() == 1
+
+
+def test_deposit_then_remaining_balance_marks_fully_paid(client, auth_client):
+    guest = make_guest()
+    dep = make_departure(make_tour(make_company(approved=True), price=1000.0))
+    booking = make_booking(guest, dep)
+    api = auth_client(guest)
+
+    assert _pay(api, booking, 300).get_json()["booking_status"] == (
+        PaymentStatus.DEPOSIT_PAID
+    )
+    assert _pay(api, booking, 1000).status_code == 400
+    assert _pay(api, booking, 700).get_json()["booking_status"] == (
+        PaymentStatus.FULLY_PAID
+    )
+
+
+def test_cancelled_booking_cannot_be_paid(client, auth_client):
+    guest = make_guest()
+    dep = make_departure(make_tour(make_company(approved=True), price=1000.0))
+    booking = make_booking(guest, dep, booking_status=BookingStatus.CANCELLED)
+
+    assert _pay(auth_client(guest), booking, 1000).status_code == 400
+    assert booking.payments.count() == 0

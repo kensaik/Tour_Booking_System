@@ -16,7 +16,10 @@ vi.mock("@/services/company.service", () => ({
   },
 }));
 
+vi.mock("@/lib/csv", () => ({ downloadCsv: vi.fn() }));
+
 import { CompanyService } from "@/services/company.service";
+import { downloadCsv } from "@/lib/csv";
 
 const mockUser = {
   id: 1,
@@ -201,16 +204,41 @@ describe("CompanyBookingsPage", () => {
     expect(await screen.findByRole("button", { name: /Xuất Excel/i })).toBeInTheDocument();
   });
 
-  it("shows export button and handles export click", async () => {
+  it("exports only the filtered bookings", async () => {
     const user = userEvent.setup();
     renderWithProviders(<BookingsPage />);
 
-    const exportBtn = await screen.findByRole("button", { name: /Xuất Excel/i });
-    expect(exportBtn).toBeInTheDocument();
+    await user.selectOptions(await screen.findByLabelText(/Lọc theo trạng thái/i), "Đã xác nhận");
+    await user.click(screen.getByRole("button", { name: /Xuất Excel/i }));
 
-    await user.click(exportBtn);
+    expect(downloadCsv).toHaveBeenCalledTimes(1);
+    const [filename, rows] = vi.mocked(downloadCsv).mock.calls[0];
+    expect(filename).toMatch(/^don-dat-tour-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toEqual([
+      1,
+      "Nguyễn A",
+      "0912345678",
+      "Tour Đà Lạt",
+      "1/6/2025",
+      2,
+      5000000,
+      "Đã xác nhận",
+      "Đã thanh toán",
+    ]);
+    expect(screen.getByText(/Đã xuất 1 đơn/i)).toBeInTheDocument();
+  });
 
-    expect(screen.getByRole("button", { name: /Đang xuất/i })).toBeInTheDocument();
+  it("closes the cancel dialog without cancelling the booking", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<BookingsPage />);
+
+    await user.click(await screen.findByLabelText("Hủy đặt tour"));
+    expect(screen.getByText(/bạn có chắc chắn muốn hủy đơn/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Đóng" }));
+
+    expect(screen.queryByText(/bạn có chắc chắn muốn hủy đơn/i)).not.toBeInTheDocument();
+    expect(CompanyService.updateBookingStatus).not.toHaveBeenCalled();
   });
 
   it("displays view detail button for all bookings", async () => {
@@ -268,5 +296,43 @@ describe("CompanyBookingsPage", () => {
     await user.click(confirmButtons[0]);
 
     expect(await screen.findByText(/Xác nhận đơn thành công/i)).toBeInTheDocument();
+  });
+});
+
+describe("CompanyBookingsPage with statuses as the API returns them", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAuthStore.setState({ user: mockUser, isAuthenticated: true });
+    vi.mocked(CompanyService.getCompanyBookings).mockResolvedValue({
+      bookings: mockBookingsData.bookings.map((booking) => ({
+        ...booking,
+        booking_status: booking.booking_status.toUpperCase(),
+        payment_status: booking.payment_status.toUpperCase(),
+      })),
+    });
+  });
+
+  it.each([
+    [/Lọc theo trạng thái/i, "Đã xác nhận", "Nguyễn A"],
+    [/Lọc theo trạng thái/i, "Chờ xác nhận", "Trần B"],
+    [/Lọc theo trạng thái/i, "Đã hủy", "Lê C"],
+    [/Lọc theo thanh toán/i, "Đã thanh toán", "Nguyễn A"],
+  ])("filter %s = %s shows only %s", async (label, option, expected) => {
+    const user = userEvent.setup();
+    renderWithProviders(<BookingsPage />);
+
+    await user.selectOptions(await screen.findByLabelText(label), option);
+
+    for (const name of ["Nguyễn A", "Trần B", "Lê C"]) {
+      if (name === expected) expect(screen.getByText(name)).toBeInTheDocument();
+      else expect(screen.queryByText(name)).not.toBeInTheDocument();
+    }
+  });
+
+  it("shows quick actions only on the pending booking", async () => {
+    renderWithProviders(<BookingsPage />);
+
+    expect(await screen.findAllByLabelText("Xác nhận đặt tour")).toHaveLength(1);
+    expect(screen.getAllByLabelText("Hủy đặt tour")).toHaveLength(1);
   });
 });

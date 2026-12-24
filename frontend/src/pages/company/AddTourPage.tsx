@@ -5,6 +5,7 @@ import { ArrowLeft, Save, Image as ImageIcon, Plus, X } from "lucide-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CompanyService } from "@/services/company.service";
 import { PublicService } from "@/services/public.service";
+import type { Destination } from "@/types/api";
 import { UploadService } from "@/services/upload.service";
 
 export default function CompanyAddTourPage() {
@@ -39,7 +40,7 @@ export default function CompanyAddTourPage() {
     queryKey: ["destinations"],
     queryFn: () => PublicService.getDestinations(),
   });
-  const destinations = destResponse?.destinations || [];
+  const destinations: Destination[] = destResponse?.destinations || [];
 
   const mutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => CompanyService.createTour(data),

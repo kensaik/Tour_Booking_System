@@ -5,6 +5,7 @@ import { ArrowLeft, Save, Image as ImageIcon, Plus, X, CheckCircle } from "lucid
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CompanyService } from "@/services/company.service";
 import { PublicService } from "@/services/public.service";
+import type { Destination } from "@/types/api";
 import { UploadService } from "@/services/upload.service";
 import LoadingState from "@/components/ui/LoadingState";
 import ErrorState from "@/components/ui/ErrorState";
@@ -31,6 +32,9 @@ export default function CompanyTourDetailPage() {
   const [showPublishConfirm, setShowPublishConfirm] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
 
+  const updateForm = (changes: Partial<TourFormData>) =>
+    setFormData((prev) => (prev ? { ...prev, ...changes } : prev));
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -38,7 +42,7 @@ export default function CompanyTourDetailPage() {
     setIsUploading(true);
     try {
       const result = await UploadService.uploadImage(file);
-      setFormData({ ...formData, image_url: result.url });
+      updateForm({ image_url: result.url });
     } catch (error) {
       console.error("Upload failed:", error);
       setToast({ message: "Tải ảnh lên thất bại!", type: "error" });
@@ -61,7 +65,10 @@ export default function CompanyTourDetailPage() {
     queryKey: ["destinations"],
     queryFn: () => PublicService.getDestinations(),
   });
-  const destinations = useMemo(() => destResponse?.destinations || [], [destResponse]);
+  const destinations = useMemo<Destination[]>(
+    () => destResponse?.destinations || [],
+    [destResponse],
+  );
 
   useEffect(() => {
     if (tour?.tour) {
@@ -99,20 +106,21 @@ export default function CompanyTourDetailPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData) return;
 
     const total_days = formData.itineraries.length;
 
     updateMutation.mutate({
       ...formData,
-      price: parseFloat(formData.price),
-      destination_id: parseInt(formData.destination_id),
+      price: Number(formData.price),
+      destination_id: Number(formData.destination_id),
       total_days: total_days,
     });
   };
 
   const addDay = () => {
-    setFormData({
-      ...formData,
+    if (!formData) return;
+    updateForm({
       itineraries: [
         ...formData.itineraries,
         { day_number: formData.itineraries.length + 1, title: "", description: "" },
@@ -121,15 +129,17 @@ export default function CompanyTourDetailPage() {
   };
 
   const updateItinerary = (index: number, field: string, value: string) => {
+    if (!formData) return;
     const newItineraries = [...formData.itineraries];
     newItineraries[index] = { ...newItineraries[index], [field]: value };
-    setFormData({ ...formData, itineraries: newItineraries });
+    updateForm({ itineraries: newItineraries });
   };
 
   const removeDay = (index: number) => {
+    if (!formData) return;
     const newItineraries = formData.itineraries.filter((_, i: number) => i !== index);
     const reindexed = newItineraries.map((day, i: number) => ({ ...day, day_number: i + 1 }));
-    setFormData({ ...formData, itineraries: reindexed });
+    updateForm({ itineraries: reindexed });
   };
 
   if (isLoading)

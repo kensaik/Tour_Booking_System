@@ -95,7 +95,7 @@ describe("authStore", () => {
       useAuthStore as unknown as { persist?: { getOptions?: () => PersistOptions } }
     ).persist?.getOptions?.();
     expect(persistOptions).toBeDefined();
-    const partial = persistOptions.partialize({
+    const partial = persistOptions!.partialize({
       user: sampleUser,
       token: "tok-only",
       isAuthenticated: true,
@@ -103,6 +103,6 @@ describe("authStore", () => {
       error: null,
     });
     expect(partial).toEqual({ token: "tok-only" });
-    expect(persistOptions.name).toBe("auth-storage");
+    expect(persistOptions!.name).toBe("auth-storage");
   });
 });

@@ -12,6 +12,8 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { GuestService } from "@/services/guest.service";
 import { formatPrice, formatDate } from "@/lib/format";
+import { canPayBooking } from "@/lib/status";
+import { resumeCheckoutState } from "@/lib/checkout";
 import StatusBadge from "@/components/ui/StatusBadge";
 import LoadingState from "@/components/ui/LoadingState";
 import ErrorState from "@/components/ui/ErrorState";
@@ -142,13 +144,9 @@ export default function BookingDetailPage() {
                 </div>
               </div>
 
-              {booking.payment_status === "pending" && (
+              {canPayBooking(booking) && (
                 <button
-                  onClick={() =>
-                    navigate("/checkout", {
-                      state: { bookingId: booking.id, totalAmount: booking.total_price },
-                    })
-                  }
+                  onClick={() => navigate("/checkout", { state: resumeCheckoutState(booking) })}
                   className="w-full bg-primary hover:bg-primary-container text-white font-semibold py-3 rounded-lg transition-colors mb-4"
                 >
                   Thanh toán ngay

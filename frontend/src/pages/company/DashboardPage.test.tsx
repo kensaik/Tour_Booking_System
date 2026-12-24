@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render-with-providers";
 import { useAuthStore } from "@/stores/authStore";
 import DashboardPage from "./DashboardPage";
@@ -34,7 +34,7 @@ const mockBookingsData = {
     {
       id: 1,
       tour_id: 1,
-      user_id: 10,
+      guest_id: 10,
       guest_name: "Nguyễn A",
       booking_status: "confirmed",
       payment_status: "fully_paid",
@@ -44,7 +44,7 @@ const mockBookingsData = {
     {
       id: 2,
       tour_id: 1,
-      user_id: 11,
+      guest_id: 11,
       guest_name: "Trần B",
       booking_status: "pending",
       payment_status: "deposit_paid",
@@ -143,7 +143,8 @@ describe("CompanyDashboardPage", () => {
 
     renderWithProviders(<DashboardPage />);
 
-    expect(await screen.findByText(/Khách hàng/i)).toBeInTheDocument();
+    const card = (await screen.findByText(/Khách hàng/i)).parentElement!;
+    await waitFor(() => expect(card).toHaveTextContent("Khách hàng2"));
   });
 
   it("displays active/approved tours count", async () => {

@@ -2,13 +2,13 @@ import { ReactElement } from "react";
 import { render, RenderOptions } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useAuthStore } from "@/stores/authStore";
+import { useAuthStore, type User } from "@/stores/authStore";
 
 interface ProviderOptions extends Omit<RenderOptions, "wrapper"> {
   route?: string;
   queryClient?: QueryClient;
   authState?: {
-    user?: Record<string, unknown> | null;
+    user?: User | null;
     token?: string | null;
     isAuthenticated?: boolean;
   };

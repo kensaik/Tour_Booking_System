@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CompanyService } from "@/services/company.service";
+import type { Departure, Tour } from "@/types/api";
 import PageHeader from "@/components/ui/PageHeader";
 import LoadingState from "@/components/ui/LoadingState";
 import Toast, { ToastType } from "@/components/ui/Toast";
@@ -22,10 +23,10 @@ export default function CompanyEditDeparturePage() {
     queryFn: () => CompanyService.getMyTours(),
   });
 
-  const tours = toursData?.tours || [];
-  const departure = departureData?.departure;
+  const tours: Tour[] = toursData?.tours || [];
+  const departure: Departure | undefined = departureData?.departure;
 
-  const [selectedTour, setSelectedTour] = useState("");
+  const [selectedTour, setSelectedTour] = useState<number | "">("");
   const [tourSearch, setTourSearch] = useState("");
   const [showTourDropdown, setShowTourDropdown] = useState(false);
   const [startDate, setStartDate] = useState("");
@@ -36,7 +37,7 @@ export default function CompanyEditDeparturePage() {
 
   useEffect(() => {
     if (departure) {
-      setSelectedTour(departure.tour_id?.toString() || "");
+      setSelectedTour(departure.tour_id ?? "");
       setTourSearch(departure.tour?.name || "");
       setStartDate(departure.start_date?.slice(0, 16) || "");
       setEndDate(departure.end_date?.slice(0, 16) || "");

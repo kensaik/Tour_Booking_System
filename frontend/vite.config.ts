@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
+const apiTarget = process.env.API_PROXY_TARGET ?? "http://localhost:5000";
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
@@ -14,11 +16,11 @@ export default defineConfig({
     port: 3000,
     proxy: {
       "/api": {
-        target: "http://localhost:5000",
+        target: apiTarget,
         changeOrigin: true,
       },
       "/static": {
-        target: "http://localhost:5000",
+        target: apiTarget,
         changeOrigin: true,
       },
     },

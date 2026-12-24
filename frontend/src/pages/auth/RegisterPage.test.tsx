@@ -80,7 +80,7 @@ describe("RegisterPage", () => {
     expect(screen.getByText(/ít nhất 8 ký tự/i)).toBeInTheDocument();
   });
 
-  it("submits payload with role=guest when valid", async () => {
+  it("submits payload with role=GUEST when valid", async () => {
     vi.mocked(AuthService.register).mockResolvedValue({ ok: true });
     vi.spyOn(window, "alert").mockImplementation(() => {});
     const user = userEvent.setup();
@@ -96,7 +96,7 @@ describe("RegisterPage", () => {
         password: "StrongPass1",
         full_name: "Nguyễn A",
         phone_number: "0912345678",
-        role: "guest",
+        role: "GUEST",
       }),
     );
   });

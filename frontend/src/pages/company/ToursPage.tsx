@@ -4,6 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { Plus, Search, MapPin, Edit, Trash2, Eye, CheckCircle } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { CompanyService } from "@/services/company.service";
+import type { Tour } from "@/types/api";
+import { hasStatus } from "@/lib/status";
 import { formatPrice } from "@/lib/format";
 import StatusBadge from "@/components/ui/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
@@ -29,7 +31,7 @@ export default function CompanyToursPage() {
     queryFn: () => CompanyService.getMyTours(),
   });
 
-  const tours = response?.tours || [];
+  const tours: Tour[] = response?.tours || [];
 
   const filteredTours = tours.filter((tour) => {
     const matchesSearch =
@@ -37,8 +39,8 @@ export default function CompanyToursPage() {
       tour.destination.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus =
       statusFilter === "all" ||
-      (statusFilter === "active" && tour.status !== "draft") ||
-      (statusFilter === "draft" && tour.status === "draft");
+      (statusFilter === "active" && !hasStatus(tour.status, "draft")) ||
+      (statusFilter === "draft" && hasStatus(tour.status, "draft"));
     return matchesSearch && matchesStatus;
   });
 
@@ -163,7 +165,7 @@ export default function CompanyToursPage() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-end gap-1">
-                        {tour.status?.toLowerCase() === "draft" && (
+                        {hasStatus(tour.status, "draft") && (
                           <button
                             onClick={() => handlePublish(tour.id)}
                             disabled={publishMutation.isPending}

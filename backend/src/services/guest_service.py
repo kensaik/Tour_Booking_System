@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from src.constants import PaymentStatus
+from src.constants import BookingStatus, PaymentStatus
 from src.extensions import db
 from src.models.booking import Booking, Payment
 from src.models.tour import Departure
@@ -9,7 +9,8 @@ from src.models.tour import Departure
 class GuestService:
     @staticmethod
     def book_departure(guest_id, departure_id, num_people, contact_info=None):
-        departure = db.session.get(Departure, departure_id)
+        # Lock the row so simultaneous bookings cannot sell the same seats.
+        departure = db.session.get(Departure, departure_id, with_for_update=True)
         if not departure:
             return {"error": "Departure not found", "status": 404}
 
@@ -95,15 +96,30 @@ class GuestService:
             }
 
         try:
-            amount = float(amount)
-            if amount <= 0:
+            amount = round(float(amount), 2)
+            if not amount > 0:
                 raise ValueError
         except ValueError:
             return {"error": "amount must be a positive number", "status": 400}
 
-        booking = db.session.get(Booking, booking_id)
+        # Lock the row so a repeated request sees the payment made by the first one.
+        booking = db.session.get(Booking, booking_id, with_for_update=True)
         if not booking or booking.guest_id != guest_id:
             return {"error": "Booking not found or access denied", "status": 404}
+
+        if booking.booking_status == BookingStatus.CANCELLED:
+            return {"error": "Cannot pay for a cancelled booking", "status": 400}
+
+        if booking.payment_status in (PaymentStatus.FULLY_PAID, PaymentStatus.REFUNDED):
+            return {"error": "Booking is already paid", "status": 400}
+
+        paid = sum(p.amount for p in booking.payments if p.status == "SUCCESS")
+        remaining = round(booking.total_price - paid, 2)
+        if amount > remaining:
+            return {
+                "error": f"amount exceeds the remaining balance of {remaining:,.0f}",
+                "status": 400,
+            }
 
         payment = Payment(
             booking_id=booking.id,
@@ -113,7 +129,7 @@ class GuestService:
         )
         db.session.add(payment)
 
-        if amount >= booking.total_price:
+        if amount == remaining:
             booking.payment_status = PaymentStatus.FULLY_PAID
         else:
             booking.payment_status = PaymentStatus.DEPOSIT_PAID

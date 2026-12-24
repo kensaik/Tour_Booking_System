@@ -4,6 +4,8 @@ import uuid
 from flask import Blueprint, current_app, jsonify, request
 from werkzeug.utils import secure_filename
 
+from src.utils.auth import company_required
+
 upload_bp = Blueprint("upload", __name__, url_prefix="/api/upload")
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif"}
@@ -14,6 +16,7 @@ def allowed_file(filename):
 
 
 @upload_bp.route("/image", methods=["POST"])
+@company_required()
 def upload_image():
     if "image" not in request.files:
         return jsonify(error="No file part"), 400

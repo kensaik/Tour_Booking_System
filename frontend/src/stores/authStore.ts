@@ -3,13 +3,21 @@ import { persist } from "zustand/middleware";
 import { AuthService } from "../services/auth.service";
 import { queryClient } from "../lib/queryClient";
 
-interface User {
+interface CompanyProfile {
+  company_name?: string;
+  description?: string;
+  phone?: string;
+  address?: string;
+  is_approved?: boolean;
+}
+
+export interface User {
   id: number;
   email: string;
   full_name: string;
   role: string;
   is_active: boolean;
-  company_profile?: Record<string, unknown>;
+  company_profile?: CompanyProfile;
   guest_profile?: Record<string, unknown>;
 }
 

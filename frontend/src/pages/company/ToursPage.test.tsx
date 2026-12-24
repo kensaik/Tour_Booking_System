@@ -210,3 +210,22 @@ describe("CompanyToursPage", () => {
     expect(await screen.findByText(/Tour đã được duyệt/i)).toBeInTheDocument();
   });
 });
+
+describe("CompanyToursPage with statuses as the API returns them", () => {
+  it("filters drafts and active tours", async () => {
+    vi.mocked(CompanyService.getMyTours).mockResolvedValue({
+      tours: mockToursData.tours.map((tour) => ({ ...tour, status: tour.status.toUpperCase() })),
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<ToursPage />);
+    const filter = await screen.findByDisplayValue(/Tất cả trạng thái/i);
+
+    await user.selectOptions(filter, "draft");
+    expect(screen.getByText("Tour Đà Lạt 3 ngày")).toBeInTheDocument();
+    expect(screen.queryByText("Tour Sapa 5 ngày")).not.toBeInTheDocument();
+
+    await user.selectOptions(filter, "active");
+    expect(screen.queryByText("Tour Đà Lạt 3 ngày")).not.toBeInTheDocument();
+    expect(screen.getByText("Tour Sapa 5 ngày")).toBeInTheDocument();
+  });
+});

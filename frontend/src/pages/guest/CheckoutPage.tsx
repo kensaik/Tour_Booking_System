@@ -1,34 +1,23 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { CreditCard, Building2, Truck, ShieldCheck, ArrowLeft, CheckCircle } from "lucide-react";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { GuestService } from "@/services/guest.service";
 import { formatPrice, formatDate } from "@/lib/format";
+import type { CheckoutState } from "@/lib/checkout";
 import Modal from "@/components/ui/Modal";
 import { AlertCircle } from "lucide-react";
-
-interface BookingState {
-  tour: {
-    id: number | string;
-    name: string;
-    image: string;
-    duration: string;
-  };
-  departure: {
-    id: number | string;
-    start_date: string;
-  };
-  guests: number;
-  pricePerPerson: number;
-}
 
 export default function CheckoutPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const bookingState = location.state as BookingState | null;
+  const queryClient = useQueryClient();
+  const bookingState = location.state as CheckoutState | null;
+  const bookingId = bookingState?.bookingId ?? null;
+  const step = bookingId === null ? 1 : bookingState?.isPaid ? 3 : 2;
 
-  const [step, setStep] = useState(1);
   const [paymentMethod, setPaymentMethod] = useState("vnpay");
-  const [bookingId, setBookingId] = useState<number | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -60,7 +49,10 @@ export default function CheckoutPage() {
   }
 
   const { tour, departure, guests, pricePerPerson } = bookingState;
-  const totalAmount = guests * pricePerPerson;
+  const totalAmount = bookingState.totalAmount ?? guests * pricePerPerson;
+
+  const updateBookingState = (changes: Partial<CheckoutState>) =>
+    navigate(location.pathname, { replace: true, state: { ...bookingState, ...changes } });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -78,6 +70,7 @@ export default function CheckoutPage() {
       return;
     }
 
+    setIsSubmitting(true);
     try {
       const res = await GuestService.bookDeparture(departure.id, guests, {
         name,
@@ -85,8 +78,8 @@ export default function CheckoutPage() {
         phone,
         note,
       });
-      setBookingId(res.booking_id);
-      setStep(2);
+      queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+      updateBookingState({ bookingId: res.booking_id, totalAmount: res.total_price });
     } catch (err) {
       const apiErr = err as { response?: { data?: { message?: string } } };
       setModalConfig({
@@ -95,6 +88,8 @@ export default function CheckoutPage() {
         message:
           apiErr.response?.data?.message || "Có lỗi xảy ra khi đặt tour. Vui lòng thử lại sau.",
       });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -104,10 +99,13 @@ export default function CheckoutPage() {
   };
 
   const confirmPayment = async () => {
+    setIsSubmitting(true);
     try {
       await GuestService.createPayment(bookingId!, totalAmount, paymentMethod);
+      queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["booking", String(bookingId)] });
       setShowInstructions(false);
-      setStep(3);
+      updateBookingState({ isPaid: true });
     } catch (err) {
       const apiErr = err as { response?: { data?: { message?: string } } };
       setModalConfig({
@@ -115,6 +113,8 @@ export default function CheckoutPage() {
         title: "Lỗi thanh toán",
         message: apiErr.response?.data?.message || "Có lỗi xảy ra khi xác nhận thanh toán.",
       });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -125,7 +125,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-screen pt-20 pb-16 bg-surface-container-low">
-      <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-8">
+      <div className="max-w-[1440px] mx-auto px-4 md:px-8 py-8">
         <Link
           to="/tours"
           className="inline-flex items-center gap-2 text-on-surface-variant hover:text-primary mb-6 transition-colors"
@@ -211,7 +211,8 @@ export default function CheckoutPage() {
                 </div>
                 <button
                   onClick={handleNext}
-                  className="w-full mt-6 bg-primary hover:bg-primary-container text-white font-semibold py-3 rounded-lg transition-colors"
+                  disabled={isSubmitting}
+                  className="w-full mt-6 bg-primary hover:bg-primary-container text-white font-semibold py-3 rounded-lg transition-colors disabled:opacity-50"
                 >
                   Tiếp tục
                 </button>
@@ -272,10 +273,10 @@ export default function CheckoutPage() {
                 </div>
                 <div className="flex gap-4 mt-6">
                   <button
-                    onClick={() => setStep(1)}
+                    onClick={() => navigate("/my-trips")}
                     className="flex-1 border border-outline-variant text-on-surface font-semibold py-3 rounded-lg hover:bg-surface-container-low transition-colors"
                   >
-                    Quay lại
+                    Thanh toán sau
                   </button>
                   <button
                     onClick={handleNext}
@@ -411,7 +412,8 @@ export default function CheckoutPage() {
           <div className="pt-4 space-y-3">
             <button
               onClick={confirmPayment}
-              className="w-full bg-primary text-white font-bold py-3 rounded-xl hover:bg-primary-container transition-colors shadow-lg"
+              disabled={isSubmitting}
+              className="w-full bg-primary text-white font-bold py-3 rounded-xl hover:bg-primary-container transition-colors shadow-lg disabled:opacity-50"
             >
               Tôi đã thanh toán thành công
             </button>

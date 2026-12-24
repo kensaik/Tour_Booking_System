@@ -38,7 +38,7 @@ export default function DestinationsPage() {
     queryFn: () => AdminService.getDestinations(),
   });
 
-  const destinations = response?.destinations || [];
+  const destinations: DestinationItem[] = response?.destinations || [];
 
   const filteredDestinations = destinations.filter(
     (dest) =>

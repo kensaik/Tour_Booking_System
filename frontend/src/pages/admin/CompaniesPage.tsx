@@ -72,7 +72,7 @@ export default function AdminCompaniesPage() {
     },
   });
 
-  const companies = response?.companies || [];
+  const companies: CompanyItem[] = response?.companies || [];
 
   const filteredCompanies = companies.filter((company) => {
     const matchesSearch =
@@ -375,6 +375,7 @@ export default function AdminCompaniesPage() {
           <div className="pt-4">
             <button
               onClick={() =>
+                selectedCompany &&
                 updateCommissionMutation.mutate({
                   id: selectedCompany.id,
                   rate: formData.commission_rate,

@@ -75,7 +75,8 @@ class CompanyService:
         if "total_days" in data:
             tour.total_days = int(data["total_days"])
         if "status" in data:
-            tour.status = data["status"]
+            status = data["status"]
+            tour.status = status.upper() if isinstance(status, str) else status
         if "image_url" in data:
             tour.image_url = data["image_url"]
         if "destination_id" in data:
