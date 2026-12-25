@@ -176,6 +176,8 @@ Sử dụng để đăng ký tài khoản cho Du khách (`GUEST`) hoặc Công t
 - **`PUT /api/company/bookings/<id>/status`**: Cập nhật trạng thái đơn (Chốt đơn hoặc Hủy đơn).
   - Body: `{"booking_status": "CONFIRMED"}` (hoặc `CANCELLED`, `COMPLETED`).
   - **Lưu ý:** Nếu Công ty (hoặc Khách) đổi sang `CANCELLED`, hệ thống tự động cộng hoàn lại ghế vào Tour.
+  - Công ty hủy đơn khách đã trả tiền thì phải hoàn toàn bộ, không trừ phí. Đơn có thêm `cancellation` với `cancelled_by = "COMPANY"`, `refund_status = "PENDING"` và không mở lại được.
+- **`PUT /api/company/bookings/<id>/refund`**: Ghi nhận công ty đã hoàn tiền cho khách (dù khách hay công ty hủy đơn).
 
 ---
 

@@ -364,4 +364,46 @@ describe("CompanyBookingsPage with statuses as the API returns them", () => {
     expect(await screen.findByText(/đã ghi nhận hoàn tiền/i)).toBeInTheDocument();
     expect(CompanyService.markRefunded).toHaveBeenCalledWith(1);
   });
+
+  it("warns before cancelling a paid booking, then asks for the refund", async () => {
+    const [first, ...others] = mockBookingsData.bookings;
+    const paid = { ...first, booking_status: "PENDING", payment_status: "FULLY_PAID" };
+    const cancellation = {
+      cancelled_by: "COMPANY",
+      paid_amount: 5000000,
+      fee_percent: 0,
+      fee_amount: 0,
+      refund_amount: 5000000,
+      refund_status: "PENDING",
+      cancelled_at: "2026-12-25T00:00:00",
+    };
+    vi.mocked(CompanyService.getCompanyBookings)
+      .mockResolvedValueOnce({ bookings: [paid, ...others] })
+      .mockResolvedValue({
+        bookings: [{ ...paid, booking_status: "CANCELLED", cancellation }, ...others],
+      });
+    vi.mocked(CompanyService.updateBookingStatus).mockResolvedValue({});
+    const user = userEvent.setup();
+    renderWithProviders(<BookingsPage />);
+
+    await user.click((await screen.findAllByLabelText("Hủy đặt tour"))[0]);
+    expect(screen.getByText(/phải hoàn lại toàn bộ/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Xác nhận" }));
+
+    expect(await screen.findByText(/bạn cần hoàn tiền cho khách/i)).toBeInTheDocument();
+    expect(CompanyService.updateBookingStatus).toHaveBeenCalledWith(1, "cancelled");
+    expect(screen.getByText(/chờ hoàn 5\.000\.000đ/i)).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole("button", { name: /xem chi tiết/i })[0]);
+    expect(screen.getByText(/công ty đã hủy ngày/i)).toBeInTheDocument();
+    expect(screen.queryByText(/phí hủy/i)).not.toBeInTheDocument();
+  });
+
+  it("does not mention a refund when cancelling an unpaid booking", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<BookingsPage />);
+
+    await user.click(await screen.findByLabelText("Hủy đặt tour"));
+    expect(screen.queryByText(/phải hoàn lại toàn bộ/i)).not.toBeInTheDocument();
+  });
 });

@@ -1,3 +1,5 @@
+import type { BookingCancellation } from "@/lib/cancellation";
+
 export interface Destination {
   id: number;
   name: string;
@@ -41,4 +43,5 @@ export interface CompanyBooking {
   created_at: string;
   tour?: { id: number; name: string };
   departure?: { id: number; start_date: string };
+  cancellation?: BookingCancellation | null;
 }

@@ -164,9 +164,10 @@ class AdminService:
 
     @staticmethod
     def get_stats():
-        from src.models.booking import Booking, Payment
-        from src.models.tour import Departure, Tour
+        from src.models.booking import Booking
+        from src.models.tour import Tour
         from src.models.user import GuestProfile
+        from src.services.revenue_service import get_revenue
 
         total_companies = CompanyProfile.query.count()
         approved_companies = CompanyProfile.query.filter_by(is_approved=True).count()
@@ -174,19 +175,6 @@ class AdminService:
         total_tours = Tour.query.filter(Tour.status.ilike(TourStatus.ACTIVE)).count()
 
         total_guests = GuestProfile.query.count()
-
-        total_revenue = (
-            db.session.query(db.func.sum(Payment.amount))
-            .join(Booking, Payment.booking_id == Booking.id)
-            .join(Departure, Booking.departure_id == Departure.id)
-            .join(Tour, Departure.tour_id == Tour.id)
-            .filter(
-                Booking.booking_status == BookingStatus.CONFIRMED,
-                Payment.status == "SUCCESS",
-            )
-            .scalar()
-            or 0
-        )
 
         total_bookings = Booking.query.count()
         pending_bookings = Booking.query.filter_by(
@@ -198,7 +186,7 @@ class AdminService:
             "approved_companies": approved_companies,
             "total_tours": total_tours,
             "total_guests": total_guests,
-            "total_revenue": float(total_revenue),
+            "total_revenue": get_revenue(),
             "total_bookings": total_bookings,
             "pending_bookings": pending_bookings,
         }

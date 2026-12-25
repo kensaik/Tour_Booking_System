@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from src.constants import BookingStatus, PaymentStatus, RefundStatus
+from src.constants import BookingStatus, PaymentStatus, RefundStatus, UserRole
 from src.extensions import db
 
 
@@ -56,7 +56,7 @@ class Payment(db.Model):
 
 
 class BookingCancellation(db.Model):
-    """A cancellation made by the guest, with the amounts they agreed to."""
+    """What a cancelled booking owes the guest, whoever cancelled it."""
 
     __tablename__ = "booking_cancellations"
 
@@ -73,6 +73,13 @@ class BookingCancellation(db.Model):
     )
     cancelled_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     refunded_at = db.Column(db.DateTime, nullable=True)
+
+    @property
+    def cancelled_by(self):
+        """Guests always owe a fee on a paid booking; companies refund it all."""
+        if self.paid_amount > 0 and self.fee_percent == 0:
+            return UserRole.COMPANY
+        return UserRole.GUEST
 
     def __repr__(self):
         return f"<BookingCancellation for Booking {self.booking_id}>"

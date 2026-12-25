@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from src.constants import BookingStatus
+from src.constants import BookingStatus, UserRole
 from src.extensions import db
 from src.models.booking import Booking
 from src.models.tour import Departure, Destination, Tour, TourItinerary
@@ -360,12 +360,20 @@ class CompanyService:
             and new_status == BookingStatus.CANCELLED
         ):
             booking.departure.available_seats += booking.num_people
+            CancellationService.record_company_cancellation(booking)
         elif (
             old_status == BookingStatus.CANCELLED
             and new_status != BookingStatus.CANCELLED
         ):
-            if CancellationService.lock_cancellation(booking.id):
-                return {"error": "Khách đã tự hủy đơn này", "status": 400}
+            cancellation = CancellationService.lock_cancellation(booking.id)
+            if cancellation:
+                error = (
+                    "Khách đã tự hủy đơn này"
+                    if cancellation.cancelled_by == UserRole.GUEST
+                    else "Đơn đã hủy và phải hoàn tiền cho khách nên không mở lại được"
+                )
+                db.session.rollback()
+                return {"error": error, "status": 400}
             if booking.departure.available_seats < booking.num_people:
                 return {
                     "error": "Not enough available seats to restore this booking",

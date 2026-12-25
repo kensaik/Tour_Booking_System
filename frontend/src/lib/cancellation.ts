@@ -19,6 +19,7 @@ export interface CancellationQuote {
 }
 
 export interface BookingCancellation {
+  cancelled_by?: string; // "GUEST" or "COMPANY"
   paid_amount: number;
   fee_percent: number;
   fee_amount: number;
@@ -37,6 +38,10 @@ export function canCancelBooking(booking: {
     !!booking.departure &&
     new Date(booking.departure.start_date) > new Date()
   );
+}
+
+export function cancelledByCompany(cancellation: BookingCancellation): boolean {
+  return hasStatus(cancellation.cancelled_by, "company");
 }
 
 export function refundLabel(cancellation: BookingCancellation): string {
