@@ -132,6 +132,7 @@ docker compose exec backend python -m database.seed
 - [Phân tích yêu cầu](docs/requirements.md)
 - [Test Plan](docs/test-plan.md) · [Test Cases](docs/test-cases.md) · [Test Report](docs/test-report.md)
 - [API Documentation](docs/api-docs.md)
+- [Đăng ký dịch vụ và điền khóa](docs/setup-keys.md)
 - [Contributing Guide](docs/contributing.md)
 - [Performance Results](docs/performance-results-log.md) · [Performance Bottleneck](docs/performance-bottleneck-log.md)
 - [Automation Test Report](docs/automation/automation-test-report.md)
