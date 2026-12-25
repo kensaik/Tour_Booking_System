@@ -1,7 +1,6 @@
 """Tests for src.routes.upload."""
 
 import io
-from unittest.mock import patch
 
 import pytest
 from tests.conftest import make_company, make_guest
@@ -58,22 +57,3 @@ def test_upload_image_disallowed_type(company_client):
         "/api/upload/image", data=data, content_type="multipart/form-data"
     )
     assert resp.status_code == 400
-
-
-def test_upload_image_success(company_client):
-    # Mock makedirs/file.save to avoid hitting the disk.
-    with (
-        patch("src.routes.upload.os.path.exists", return_value=False),
-        patch("src.routes.upload.os.makedirs") as mk,
-        patch("werkzeug.datastructures.FileStorage.save") as save,
-    ):
-        data = {"image": (io.BytesIO(b"\x89PNG"), "pic.png")}
-        resp = company_client.post(
-            "/api/upload/image", data=data, content_type="multipart/form-data"
-        )
-    assert resp.status_code == 200
-    body = resp.get_json()
-    assert body["url"].startswith("/static/uploads/")
-    assert body["url"].endswith("_pic.png")
-    mk.assert_called_once()
-    save.assert_called_once()

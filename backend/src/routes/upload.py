@@ -1,9 +1,6 @@
-import os
-import uuid
+from flask import Blueprint, jsonify, request
 
-from flask import Blueprint, current_app, jsonify, request
-from werkzeug.utils import secure_filename
-
+from src.services.cloudinary_service import ImageUploadError, upload_image
 from src.utils.auth import company_required
 
 upload_bp = Blueprint("upload", __name__, url_prefix="/api/upload")
@@ -17,28 +14,23 @@ def allowed_file(filename):
 
 @upload_bp.route("/image", methods=["POST"])
 @company_required()
-def upload_image():
+def upload_tour_image():
     if "image" not in request.files:
-        return jsonify(error="No file part"), 400
+        return jsonify(error="No file part", message="Chưa chọn ảnh."), 400
 
     file = request.files["image"]
 
     if file.filename == "":
-        return jsonify(error="No selected file"), 400
+        return jsonify(error="No selected file", message="Chưa chọn ảnh."), 400
 
-    if file and allowed_file(file.filename):
-        filename = secure_filename(file.filename)
+    if not allowed_file(file.filename):
+        return jsonify(
+            error="File type not allowed", message="Ảnh phải là JPG, PNG hoặc GIF."
+        ), 400
 
-        unique_filename = f"{uuid.uuid4().hex}_{filename}"
+    try:
+        result = upload_image(file, folder="tour_booking/tours")
+    except ImageUploadError as e:
+        return jsonify(error="Image upload failed", message=e.message), e.status
 
-        upload_path = os.path.join(current_app.root_path, "static", "uploads")
-        if not os.path.exists(upload_path):
-            os.makedirs(upload_path)
-
-        file.save(os.path.join(upload_path, unique_filename))
-
-        file_url = f"/static/uploads/{unique_filename}"
-
-        return jsonify(url=file_url), 200
-
-    return jsonify(error="File type not allowed"), 400
+    return jsonify(url=result["url"]), 200

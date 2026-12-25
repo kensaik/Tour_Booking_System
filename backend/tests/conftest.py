@@ -1,3 +1,4 @@
+import socket
 import uuid
 from datetime import datetime, timedelta
 
@@ -27,6 +28,31 @@ class TestConfig(Config):
     SECRET_KEY = "test-secret-key"
     JWT_SECRET_KEY = "test-jwt-secret-key"
     RATELIMIT_ENABLED = False
+    # Never use the real keys of whoever runs the tests.
+    CLOUDINARY_CLOUD_NAME = None
+    CLOUDINARY_API_KEY = None
+    CLOUDINARY_API_SECRET = None
+    CLOUDINARY_ENABLED = True
+    EMAIL_HOST_USER = None
+    EMAIL_HOST_PASSWORD = None
+    EMAIL_FROM = None
+
+
+class _InlineExecutor:
+    def submit(self, fn):
+        fn()
+
+
+@pytest.fixture(autouse=True)
+def _local_network_only(monkeypatch):
+    real_connect = socket.socket.connect
+
+    def connect(sock, address):
+        if address[0] not in ("127.0.0.1", "::1"):
+            raise AssertionError(f"Test tried to reach {address[0]}")
+        return real_connect(sock, address)
+
+    monkeypatch.setattr(socket.socket, "connect", connect)
 
 
 @pytest.fixture
@@ -55,11 +81,8 @@ def _patch_integrations(monkeypatch):
             "booking_id": booking_id,
         }
 
-    def _fake_send(to, subject, body):
-        return True
-
     monkeypatch.setattr(payment_integration, "charge_deposit", _fake_charge)
-    monkeypatch.setattr(email_integration, "send_email", _fake_send)
+    monkeypatch.setattr(email_integration, "_executor", _InlineExecutor())
     yield
 
 

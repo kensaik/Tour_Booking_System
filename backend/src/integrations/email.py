@@ -1,78 +1,109 @@
-"""Email integration using Gmail SMTP.
+"""Email integration over SMTP (Gmail, Brevo or any other provider).
 
-Requires the following environment variables:
-- EMAIL_HOST: smtp.gmail.com
-- EMAIL_HOST_USER: your-email@gmail.com
-- EMAIL_HOST_PASSWORD: your-app-password (NOT your regular password!)
-- EMAIL_PORT: 587 (default)
-- EMAIL_USE_TLS: true
+Reads these settings, all documented in docs/cloudinary-email.md:
+- EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS
+- EMAIL_HOST_USER, EMAIL_HOST_PASSWORD (Gmail: an app password)
+- EMAIL_FROM: sender address, defaults to EMAIL_HOST_USER
 """
 
 import smtplib
+from concurrent.futures import ThreadPoolExecutor
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import formataddr
 
-from flask import current_app, has_app_context
+from flask import current_app
+
+# Accounts made by database/seed.py. Their domains belong to strangers, who must
+# not receive the contact details of whoever books a demo tour.
+DEMO_ADDRESSES = {
+    "admin@test.com",
+    "abc@travel.com",
+    "pending@travel.com",
+    "a@gmail.com",
+}
+
+_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="email")
 
 
-def send_email(to: str, subject: str, body: str, html_body: str = None) -> bool:
+def send_email(to: str, subject: str, body: str = None, html_body: str = None) -> bool:
     """
-    Send an email via Gmail SMTP.
+    Send an email over SMTP and wait for the result.
 
     Args:
         to: Recipient email address
         subject: Email subject
-        body: Plain text body
+        body: Optional plain text body
         html_body: Optional HTML body
 
     Returns:
-        True if sent successfully, False otherwise
+        True if sent successfully, False otherwise (the reason is logged)
     """
-    if has_app_context():
-        current_app.logger.debug(
-            "send_email to=%s subject=%s body_len=%s",
-            to,
-            subject,
-            len(body or ""),
-        )
+    config = current_app.config
+    logger = current_app.logger
 
-    host = current_app.config.get("EMAIL_HOST")
-    port = current_app.config.get("EMAIL_PORT", 587)
-    user = current_app.config.get("EMAIL_HOST_USER")
-    password = current_app.config.get("EMAIL_HOST_PASSWORD")
-    use_tls = current_app.config.get("EMAIL_USE_TLS", True)
-
-    if not all([host, user, password]):
-        if has_app_context():
-            current_app.logger.warning("Email not configured - missing credentials")
+    if to.strip().lower() in DEMO_ADDRESSES:
+        logger.warning("Email not sent: %s is a demo account", to)
         return False
+
+    missing = [
+        name
+        for name in ("EMAIL_HOST", "EMAIL_HOST_USER", "EMAIL_HOST_PASSWORD")
+        if not config.get(name)
+    ]
+    if missing:
+        logger.warning("Email not sent, missing in .env: %s", ", ".join(missing))
+        return False
+
+    host = config["EMAIL_HOST"]
+    port = config.get("EMAIL_PORT", 587)
+    user = config["EMAIL_HOST_USER"]
+    sender = config.get("EMAIL_FROM") or user
+    # Port 465 is encrypted from the first byte, the others upgrade with STARTTLS.
+    implicit_tls = port == 465
 
     try:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = subject
-        msg["From"] = user
+        msg["From"] = formataddr(("TourGo", sender))
         msg["To"] = to
 
-        msg.attach(MIMEText(body, "plain"))
+        if body:
+            msg.attach(MIMEText(body, "plain"))
         if html_body:
             msg.attach(MIMEText(html_body, "html"))
 
-        with smtplib.SMTP(host, port, timeout=30) as server:
+        smtp_class = smtplib.SMTP_SSL if implicit_tls else smtplib.SMTP
+        with smtp_class(host, port, timeout=30) as server:
             server.ehlo()
-            if use_tls:
+            if config.get("EMAIL_USE_TLS", True) and not implicit_tls:
                 server.starttls()
                 server.ehlo()
-            server.login(user, password)
-            server.sendmail(user, [to], msg.as_string())
+            server.login(user, config["EMAIL_HOST_PASSWORD"])
+            server.sendmail(sender, [to], msg.as_string())
 
-        if has_app_context():
-            current_app.logger.info(f"Email sent successfully to {to}")
+        logger.info("Email sent to %s", to)
         return True
 
     except Exception as e:
-        if has_app_context():
-            current_app.logger.error(f"Failed to send email to {to}: {e}")
+        logger.error("Failed to send email to %s: %s", to, e)
         return False
+
+
+def send_email_in_background(to: str, subject: str, html_body: str) -> None:
+    """
+    Queue an email so the web request does not wait for the mail server.
+
+    The browser gives up after 10 seconds. A slow mail server would otherwise make
+    a saved booking look like a failed one.
+    """
+    app = current_app._get_current_object()
+
+    def deliver():
+        with app.app_context():
+            send_email(to, subject, html_body=html_body)
+
+    _executor.submit(deliver)
 
 
 def send_booking_confirmation(to: str, booking_data: dict) -> bool:

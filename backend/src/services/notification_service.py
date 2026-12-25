@@ -1,77 +1,22 @@
-import smtplib
 from datetime import datetime
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
+from html import escape
 
 from src.constants import BookingStatus, PaymentStatus
+from src.integrations import email
+
+CONTACT_LINE = "Cần hỗ trợ? Hãy gửi tin nhắn ở trang Liên hệ trên TourGo."
+
+
+def _safe(value, fallback=""):
+    """Text typed by users, made safe to place inside HTML."""
+    return escape(str(value or fallback))
 
 
 class NotificationService:
-    _config = {
-        "smtp_host": "smtp.gmail.com",
-        "smtp_port": 587,
-        "smtp_user": "your_email@gmail.com",
-        "smtp_password": "your_app_password",
-        "from_name": "TourGo System",
-        "enabled": False,
-    }
-
     @classmethod
-    def configure(
-        cls,
-        smtp_host=None,
-        smtp_port=None,
-        smtp_user=None,
-        smtp_password=None,
-        from_name=None,
-        enabled=None,
-    ):
-        """Cấu hình SMTP - gọi trong app setup"""
-        if smtp_host:
-            cls._config["smtp_host"] = smtp_host
-        if smtp_port:
-            cls._config["smtp_port"] = smtp_port
-        if smtp_user:
-            cls._config["smtp_user"] = smtp_user
-        if smtp_password:
-            cls._config["smtp_password"] = smtp_password
-        if from_name:
-            cls._config["from_name"] = from_name
-        if enabled is not None:
-            cls._config["enabled"] = enabled
-
-    @classmethod
-    def _send_email(
-        cls, to_email: str, subject: str, html_body: str, text_body: str = None
-    ):
-        """Gửi email thực sự"""
-        if not cls._config["enabled"]:
-            print(f"[Email Mock] To: {to_email}")
-            print(f"[Email Mock] Subject: {subject}")
-            print(f"[Email Mock] Body: {html_body[:200]}...")
-            return True
-
-        try:
-            msg = MIMEMultipart("alternative")
-            msg["Subject"] = subject
-            msg["From"] = f"{cls._config['from_name']} <{cls._config['smtp_user']}>"
-            msg["To"] = to_email
-
-            if text_body:
-                msg.attach(MIMEText(text_body, "plain"))
-            msg.attach(MIMEText(html_body, "html"))
-
-            with smtplib.SMTP(
-                cls._config["smtp_host"], cls._config["smtp_port"]
-            ) as server:
-                server.starttls()
-                server.login(cls._config["smtp_user"], cls._config["smtp_password"])
-                server.send_message(msg)
-
-            return True
-        except Exception as e:
-            print(f"Email error: {e}")
-            return False
+    def _send_email(cls, to_email: str, subject: str, html_body: str):
+        """Xếp thư vào hàng đợi gửi nền"""
+        email.send_email_in_background(to_email, subject, html_body)
 
     @classmethod
     def send_booking_confirmation(cls, booking, guest_email: str):
@@ -105,7 +50,7 @@ class NotificationService:
                     <p>Xác nhận đặt tour thành công!</p>
                 </div>
                 <div class="content">
-                    <p>Xin chào <strong>{booking.contact_name}</strong>,</p>
+                    <p>Xin chào <strong>{_safe(booking.contact_name, 'Quý khách')}</strong>,</p>
                     <p>Cảm ơn bạn đã đặt tour! Dưới đây là thông tin đặt tour của bạn:</p>
 
                     <div class="info-box">
@@ -115,7 +60,7 @@ class NotificationService:
 
                     <div class="info-box">
                         <p class="label">Tên tour</p>
-                        <p class="value">{tour.name}</p>
+                        <p class="value">{_safe(tour.name)}</p>
                     </div>
 
                     <div class="info-box">
@@ -139,7 +84,7 @@ class NotificationService:
                     </p>
 
                     <p>Chúng tôi sẽ liên hệ với bạn sớm nhất để xác nhận thông tin chi tiết.</p>
-                    <p> Hotline: 1900 xxxx | Email: support@tourgo.com</p>
+                    <p>{CONTACT_LINE}</p>
                 </div>
                 <div class="footer">
                     <p>TourGo - Hệ thống đặt tour du lịch trực tuyến</p>
@@ -150,15 +95,16 @@ class NotificationService:
         </html>
         """
 
-        return cls._send_email(guest_email, subject, html)
+        cls._send_email(guest_email, subject, html)
 
     @classmethod
     def send_payment_confirmation(cls, booking, guest_email: str):
         """Gửi email xác nhận thanh toán"""
         departure = booking.departure
         tour = departure.tour
+        paid = sum(p.amount for p in booking.payments if p.status == "SUCCESS")
 
-        subject = f"Thanh toán thành công - Tour #{booking.id} - TourGo"
+        subject = f"Đã ghi nhận thanh toán thử - Tour #{booking.id} - TourGo"
 
         html = f"""
         <!DOCTYPE html>
@@ -180,12 +126,12 @@ class NotificationService:
             <div class="container">
                 <div class="header">
                     <h1>TourGo</h1>
-                    <p>Thanh toán thành công!</p>
+                    <p>Đã ghi nhận thanh toán thử</p>
                 </div>
                 <div class="content">
                     <div class="success-icon">✓</div>
-                    <p>Xin chào <strong>{booking.contact_name}</strong>,</p>
-                    <p>Chúng tôi đã nhận được thanh toán của bạn cho tour <strong>{tour.name}</strong>.</p>
+                    <p>Xin chào <strong>{_safe(booking.contact_name, 'Quý khách')}</strong>,</p>
+                    <p>Đơn của bạn đã được ghi nhận thanh toán thử cho tour <strong>{_safe(tour.name)}</strong>.</p>
 
                     <div class="info-box">
                         <p class="label">Mã đặt tour</p>
@@ -193,12 +139,12 @@ class NotificationService:
                     </div>
 
                     <div class="info-box">
-                        <p class="label">Số tiền đã thanh toán</p>
-                        <p class="price">{booking.total_price:,.0f} VND</p>
+                        <p class="label">Tổng số tiền đã ghi nhận</p>
+                        <p class="price">{paid:,.0f} VND</p>
                     </div>
 
-                    <p>Vé và lịch trình chi tiết sẽ được gửi đến email của bạn trước ngày khởi hành.</p>
-                    <p> Hotline: 1900 xxxx | Email: support@tourgo.com</p>
+                    <p>TourGo đang chạy thử và chưa nối với cổng thanh toán. Đơn chỉ được đánh dấu là đã trả, không có khoản tiền nào bị trừ.</p>
+                    <p>{CONTACT_LINE}</p>
                 </div>
                 <div class="footer">
                     <p>TourGo - Hệ thống đặt tour du lịch trực tuyến</p>
@@ -208,7 +154,7 @@ class NotificationService:
         </html>
         """
 
-        return cls._send_email(guest_email, subject, html)
+        cls._send_email(guest_email, subject, html)
 
     @classmethod
     def send_booking_to_company(cls, booking, company_email: str):
@@ -247,7 +193,7 @@ class NotificationService:
                     </div>
 
                     <p style="margin-top: 20px;">
-                        Công ty <strong>{tour.company.company_name}</strong> có đơn đặt tour mới:
+                        Công ty <strong>{_safe(tour.company.company_name)}</strong> có đơn đặt tour mới:
                     </p>
 
                     <div class="info-box">
@@ -257,7 +203,7 @@ class NotificationService:
 
                     <div class="info-box">
                         <p class="label">Tour</p>
-                        <p class="value">{tour.name}</p>
+                        <p class="value">{_safe(tour.name)}</p>
                     </div>
 
                     <div class="info-box">
@@ -277,9 +223,9 @@ class NotificationService:
 
                     <div class="info-box">
                         <p class="label">Thông tin khách hàng</p>
-                        <p><strong>Tên:</strong> {booking.contact_name}</p>
-                        <p><strong>Email:</strong> {booking.contact_email}</p>
-                        <p><strong>Điện thoại:</strong> {booking.contact_phone}</p>
+                        <p><strong>Tên:</strong> {_safe(booking.contact_name)}</p>
+                        <p><strong>Email:</strong> {_safe(booking.contact_email)}</p>
+                        <p><strong>Điện thoại:</strong> {_safe(booking.contact_phone)}</p>
                     </div>
 
                     <p style="margin-top: 20px;">
@@ -294,7 +240,7 @@ class NotificationService:
         </html>
         """
 
-        return cls._send_email(company_email, subject, html)
+        cls._send_email(company_email, subject, html)
 
     @classmethod
     def send_booking_status_update(cls, booking, guest_email: str, new_status: str):
@@ -332,7 +278,7 @@ class NotificationService:
                     <p>Cập nhật trạng thái đặt tour</p>
                 </div>
                 <div class="content">
-                    <p>Xin chào <strong>{booking.contact_name}</strong>,</p>
+                    <p>Xin chào <strong>{_safe(booking.contact_name, 'Quý khách')}</strong>,</p>
                     <p>Trạng thái đặt tour <strong>#{booking.id}</strong> của bạn {status_text}.</p>
 
                     <div class="status-box">
@@ -341,13 +287,12 @@ class NotificationService:
                     </div>
 
                     <div class="info-box" style="background: white; padding: 20px; border-radius: 8px;">
-                        <p><strong>Tour:</strong> {tour.name}</p>
+                        <p><strong>Tour:</strong> {_safe(tour.name)}</p>
                         <p><strong>Ngày khởi hành:</strong> {departure.start_date.strftime('%d/%m/%Y')}</p>
                         <p><strong>Số khách:</strong> {booking.num_people} người</p>
                     </div>
 
-                    <p>Nếu có thắc mắc, vui lòng liên hệ với chúng tôi:</p>
-                    <p>Hotline: 1900 xxxx | Email: support@tourgo.com</p>
+                    <p>{CONTACT_LINE}</p>
                 </div>
                 <div class="footer">
                     <p>TourGo - Hệ thống đặt tour du lịch trực tuyến</p>
@@ -357,4 +302,4 @@ class NotificationService:
         </html>
         """
 
-        return cls._send_email(guest_email, subject, html)
+        cls._send_email(guest_email, subject, html)

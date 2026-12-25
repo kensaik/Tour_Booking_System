@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CompanyService } from "@/services/company.service";
 import { PublicService } from "@/services/public.service";
 import type { Destination } from "@/types/api";
-import { UploadService } from "@/services/upload.service";
+import { UploadService, uploadErrorMessage } from "@/services/upload.service";
 import LoadingState from "@/components/ui/LoadingState";
 import ErrorState from "@/components/ui/ErrorState";
 import ConfirmModal from "@/components/ui/ConfirmModal";
@@ -45,7 +45,7 @@ export default function CompanyTourDetailPage() {
       updateForm({ image_url: result.url });
     } catch (error) {
       console.error("Upload failed:", error);
-      setToast({ message: "Tải ảnh lên thất bại!", type: "error" });
+      setToast({ message: uploadErrorMessage(error), type: "error" });
     } finally {
       setIsUploading(false);
     }
@@ -190,7 +190,7 @@ export default function CompanyTourDetailPage() {
             <button
               form="edit-tour-form"
               type="submit"
-              disabled={updateMutation.isPending}
+              disabled={updateMutation.isPending || isUploading}
               className="flex items-center gap-2 bg-primary hover:bg-primary-container text-white px-6 py-2 rounded-lg font-medium shadow-md transition-all disabled:opacity-50"
             >
               <Save className="w-4 h-4" />

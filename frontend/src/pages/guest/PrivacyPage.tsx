@@ -15,6 +15,7 @@ const SECTIONS = [
     paragraphs: [
       "Công ty tổ chức tour xem được thông tin liên hệ và ghi chú trong các đơn đặt tour của họ.",
       "Quản trị viên TourGo xem được danh sách tài khoản và tin nhắn liên hệ.",
+      "Thư về đơn đặt tour được gửi qua một dịch vụ email bên ngoài, nên dịch vụ đó xử lý địa chỉ email và nội dung thư.",
       'Đánh giá tour hiện công khai, kèm tên viết gọn của bạn (ví dụ "An N.").',
     ],
   },
