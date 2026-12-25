@@ -2,10 +2,12 @@ from flask import Blueprint, jsonify, request
 from marshmallow import Schema, fields
 
 from src.serializers.contact_schema import ContactMessageSchema
+from src.serializers.review_schema import ManagedReviewSchema
 from src.serializers.tour_schema import DestinationSchema
 from src.serializers.user_schema import CompanyProfileSchema
 from src.services.admin_service import AdminService
 from src.services.contact_service import ContactService
+from src.services.review_service import ReviewService
 from src.utils.auth import admin_required
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
@@ -111,6 +113,31 @@ def update_contact_message(id):
     if not message:
         return jsonify(error="Not Found", message="Contact message not found"), 404
     return jsonify(contact_message=ContactMessageSchema().dump(message)), 200
+
+
+@admin_bp.route("/reviews", methods=["GET"])
+@admin_required()
+def get_reviews():
+    schema = ManagedReviewSchema(many=True)
+    try:
+        result = ReviewService.list_for_admin(request.args, schema.dump)
+    except ValueError as exc:
+        return jsonify(error="Bad Request", message=str(exc)), 400
+    return jsonify(result), 200
+
+
+@admin_bp.route("/reviews/<int:id>", methods=["PUT"])
+@admin_required()
+def set_review_hidden(id):
+    data = request.get_json()
+    is_hidden = data.get("is_hidden") if isinstance(data, dict) else None
+    if not isinstance(is_hidden, bool):
+        return jsonify(error="Bad Request", message="is_hidden must be a boolean"), 400
+
+    result = ReviewService.set_hidden(id, is_hidden)
+    if "error" in result:
+        return jsonify(error="Not Found", message=result["error"]), result["status"]
+    return jsonify(review=ManagedReviewSchema().dump(result["review"])), 200
 
 
 @admin_bp.route("/companies/<int:id>/approve", methods=["PUT"])

@@ -76,6 +76,16 @@ export const CompanyService = {
     return response.data;
   },
 
+  getReviews: async (page = 1) => {
+    const response = await api.get("/company/reviews", { params: { page, page_size: 20 } });
+    return response.data;
+  },
+
+  replyToReview: async (id: number, content: string) => {
+    const response = await api.put(`/company/reviews/${id}/reply`, { content });
+    return response.data;
+  },
+
   getBookingDetail: async (id: number | string) => {
     const response = await api.get(`/company/bookings/${id}`);
     return response.data;

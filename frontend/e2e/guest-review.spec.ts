@@ -1,5 +1,5 @@
 import { test, type Page } from "@playwright/test";
-import { expect, loginAsCompany, loginAsGuest } from "./fixtures/auth";
+import { expect, loginAsAdmin, loginAsCompany, loginAsGuest } from "./fixtures/auth";
 
 const day = (offset: number) =>
   new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 19);
@@ -62,4 +62,32 @@ test("guest reviews a finished trip and everyone sees it on the tour page", asyn
   await visitor.goto(`/tours/${tourId}`);
   await expect(visitor.getByText(comment)).toBeVisible();
   await expect(visitor.getByText("Guest S.").first()).toBeVisible();
+
+  await company.goto("/company/reviews");
+  const card = company.getByRole("listitem").filter({ hasText: comment });
+  await card.getByRole("button", { name: "Trả lời" }).click();
+  const answer = `Cảm ơn bạn ${booking_id}`;
+  await card.getByLabel(/Câu trả lời/).fill(answer);
+  await card.getByRole("button", { name: "Gửi câu trả lời" }).click();
+  await expect(card.getByRole("button", { name: "Sửa câu trả lời" })).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.getByText(answer)).toBeVisible();
+
+  const admin = await (await browser.newContext()).newPage();
+  await loginAsAdmin(admin);
+  await admin.goto("/admin/reviews");
+  const item = admin.getByRole("listitem").filter({ hasText: comment });
+  await item.getByRole("button", { name: "Ẩn đánh giá" }).click();
+  await expect(item.getByRole("button", { name: "Hiện lại" })).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.getByRole("heading", { level: 1 })).toBeVisible();
+  await visitor.waitForLoadState("networkidle"); // the reviews load after the tour
+  await expect(visitor.getByText(comment)).toHaveCount(0);
+  await guest.reload();
+  await expect(guest.getByText(/Quản trị viên đã ẩn đánh giá này/)).toBeVisible();
+
+  await item.getByRole("button", { name: "Hiện lại" }).click();
+  await expect(item.getByRole("button", { name: "Ẩn đánh giá" })).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.getByText(comment)).toBeVisible();
 });

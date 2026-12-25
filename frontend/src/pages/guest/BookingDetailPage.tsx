@@ -8,6 +8,7 @@ import { canPayBooking } from "@/lib/status";
 import { canCancelBooking, refundLabel } from "@/lib/cancellation";
 import CancelBookingModal from "@/components/ui/CancelBookingModal";
 import ReviewModal from "@/components/ui/ReviewModal";
+import ReviewReplyBox from "@/components/ui/ReviewReplyBox";
 import Stars from "@/components/ui/Stars";
 import Toast from "@/components/ui/Toast";
 import { resumeCheckoutState } from "@/lib/checkout";
@@ -109,6 +110,13 @@ export default function BookingDetailPage() {
                     {booking.review.comment && (
                       <p className="mt-2 text-on-surface-variant whitespace-pre-line break-words">
                         {booking.review.comment}
+                      </p>
+                    )}
+                    <ReviewReplyBox reply={booking.review.reply} />
+                    {booking.review.is_hidden && (
+                      <p className="mt-3 text-sm text-error">
+                        Quản trị viên đã ẩn đánh giá này khỏi trang tour. Nếu bạn cho là nhầm, hãy
+                        gửi tin nhắn ở trang Liên hệ.
                       </p>
                     )}
                   </>

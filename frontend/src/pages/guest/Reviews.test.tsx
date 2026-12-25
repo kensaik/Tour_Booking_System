@@ -109,6 +109,24 @@ describe("writing a review", () => {
     expect(screen.getByLabelText(/nhận xét/i)).toHaveValue("Tuyệt");
   });
 
+  it("shows the company's reply and says when the review was taken down", async () => {
+    vi.mocked(GuestService.getBookingDetail).mockResolvedValue({
+      booking: {
+        ...booking,
+        review: {
+          rating: 2,
+          comment: "Hơi mệt",
+          is_hidden: true,
+          reply: { content: "Xin lỗi bạn", created_at: "2026-12-02T20:00:00" },
+        },
+      },
+    });
+    openBooking();
+
+    expect(await screen.findByText("Xin lỗi bạn")).toBeInTheDocument();
+    expect(screen.getByText(/quản trị viên đã ẩn đánh giá này/i)).toBeInTheDocument();
+  });
+
   it("is not offered before the trip is over", async () => {
     vi.mocked(GuestService.getBookingDetail).mockResolvedValue({
       booking: { ...booking, can_review: false },
@@ -125,7 +143,12 @@ describe("reading reviews", () => {
   it("shows the rating and loads more reviews on request", async () => {
     vi.mocked(PublicService.getTourDetail).mockResolvedValue({ tour });
     vi.mocked(PublicService.getTourReviews).mockImplementation(async (_id, page = 1) => ({
-      reviews: [review(page, `Nhận xét trang ${page}`)],
+      reviews: [
+        {
+          ...review(page, `Nhận xét trang ${page}`),
+          reply: { content: `Trả lời trang ${page}`, created_at: "2026-12-02T20:00:00" },
+        },
+      ],
       pagination: { page, total_pages: 2 },
     }));
     const user = userEvent.setup();
@@ -134,6 +157,7 @@ describe("reading reviews", () => {
     expect(await screen.findByText("(6 đánh giá)")).toBeInTheDocument();
     expect(screen.getByText("4,3")).toBeInTheDocument();
     expect(await screen.findByText("Nhận xét trang 1")).toBeInTheDocument();
+    expect(screen.getByText("Trả lời trang 1")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /xem thêm đánh giá/i }));
     expect(await screen.findByText("Nhận xét trang 2")).toBeInTheDocument();

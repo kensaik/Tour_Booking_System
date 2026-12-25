@@ -30,6 +30,12 @@ const SECTIONS = [
       "Bạn tự giữ mật khẩu của mình. Quản trị viên có thể khóa tài khoản đăng thông tin sai hoặc gây hại cho người khác.",
     ],
   },
+  {
+    heading: "Đánh giá tour",
+    paragraphs: [
+      "Công ty tổ chức tour có thể trả lời công khai đánh giá của bạn. Quản trị viên có thể ẩn đánh giá spam, xúc phạm hoặc không liên quan đến chuyến đi.",
+    ],
+  },
 ];
 
 export default function TermsPage() {

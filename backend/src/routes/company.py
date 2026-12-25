@@ -1,13 +1,16 @@
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity
+from marshmallow import ValidationError
 
 from src.extensions import db
 from src.models.user import User
 from src.serializers.booking_schema import BookingSchema
+from src.serializers.review_schema import ManagedReviewSchema, ReviewReplySchema
 from src.serializers.tour_schema import TourSchema
 from src.serializers.user_schema import CompanyProfileSchema
 from src.services.cancellation_service import CancellationService
 from src.services.company_service import CompanyService
+from src.services.review_service import ReviewService
 from src.utils.auth import company_required
 
 company_bp = Blueprint("company", __name__, url_prefix="/api/company")
@@ -247,3 +250,33 @@ def update_booking_status(id):
         message="Booking status updated successfully",
         new_status=result["booking"].booking_status,
     ), 200
+
+
+@company_bp.route("/reviews", methods=["GET"])
+@company_required()
+def get_reviews():
+    schema = ManagedReviewSchema(many=True)
+    try:
+        result = ReviewService.list_for_company(
+            get_current_company_id(), request.args, schema.dump
+        )
+    except ValueError as exc:
+        return jsonify(error="Bad Request", message=str(exc)), 400
+    return jsonify(result), 200
+
+
+@company_bp.route("/reviews/<int:id>/reply", methods=["PUT"])
+@company_required()
+def save_review_reply(id):
+    try:
+        data = ReviewReplySchema().load(request.get_json())
+    except ValidationError:
+        return jsonify(
+            error="Bad Request",
+            message="Vui lòng nhập câu trả lời, tối đa 1000 ký tự",
+        ), 400
+
+    result = ReviewService.save_reply(get_current_company_id(), id, data["content"])
+    if "error" in result:
+        return jsonify(error="Not Found", message=result["error"]), result["status"]
+    return jsonify(review=ManagedReviewSchema().dump(result["review"])), 200

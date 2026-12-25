@@ -177,6 +177,11 @@ Sử dụng để đăng ký tài khoản cho Du khách (`GUEST`) hoặc Công t
   - Body: `{"booking_status": "CONFIRMED"}` (hoặc `CANCELLED`, `COMPLETED`).
   - **Lưu ý:** Nếu Công ty (hoặc Khách) đổi sang `CANCELLED`, hệ thống tự động cộng hoàn lại ghế vào Tour.
 
+### 4.4 Đánh giá của khách
+- **`GET /api/company/reviews`**: Đánh giá về tour của công ty, mới nhất trước. Có phân trang (`?page=1&page_size=20`). Không gồm đánh giá admin đã ẩn.
+- **`PUT /api/company/reviews/<id>/reply`**: Trả lời, hoặc sửa câu trả lời đã có (1 đến 1000 ký tự).
+  - Body: `{"content": "Cảm ơn bạn đã đi cùng chúng tôi"}`
+
 ---
 
 ## 5. Admin API (Dành cho Quản Trị Viên)
@@ -193,3 +198,8 @@ Sử dụng để đăng ký tài khoản cho Du khách (`GUEST`) hoặc Công t
 - **`PUT /api/admin/companies/<id>/approve`**: Phê duyệt cho phép công ty bắt đầu hoạt động.
 - **`PUT /api/admin/companies/<id>/commission`**: Thay đổi cấu hình phần trăm hoa hồng (commission_rate) cho công ty.
   - Body: `{"commission_rate": 15.5}`
+
+### 5.3 Quản lý Đánh giá tour
+- **`GET /api/admin/reviews`**: Tất cả đánh giá, mới nhất trước. Có phân trang; lọc bằng `?is_hidden=true` hoặc `false`.
+- **`PUT /api/admin/reviews/<id>`**: Ẩn hoặc hiện lại đánh giá. Đánh giá đã ẩn không hiện ở trang tour và không tính vào điểm trung bình.
+  - Body: `{"is_hidden": true}`

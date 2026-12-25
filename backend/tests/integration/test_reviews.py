@@ -50,7 +50,14 @@ def test_guest_reviews_a_finished_trip(client, auth_client, status):
     review = client.get(f"/api/public/tours/{tour.id}/reviews").get_json()["reviews"][0]
     assert review["guest_name"] == "An N."
     assert review["comment"] == "Rất vui"
-    assert set(review) == {"id", "rating", "comment", "created_at", "guest_name"}
+    assert set(review) == {
+        "id",
+        "rating",
+        "comment",
+        "created_at",
+        "reply",
+        "guest_name",
+    }
 
 
 @pytest.mark.parametrize(

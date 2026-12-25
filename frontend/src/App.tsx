@@ -23,11 +23,13 @@ import CompanyAddDeparturePage from "./pages/company/AddDeparturePage";
 import CompanyEditDeparturePage from "./pages/company/EditDeparturePage";
 import CompanyAddTourPage from "./pages/company/AddTourPage";
 import CompanyTourDetailPage from "./pages/company/TourDetailPage";
+import CompanyReviewsPage from "./pages/company/ReviewsPage";
 import CompanySettingsPage from "./pages/company/SettingsPage";
 
 import AdminDashboardPage from "./pages/admin/DashboardPage";
 import AdminCompaniesPage from "./pages/admin/CompaniesPage";
 import AdminDestinationsPage from "./pages/admin/DestinationsPage";
+import AdminReviewsPage from "./pages/admin/ReviewsPage";
 import AdminContactMessagesPage from "./pages/admin/ContactMessagesPage";
 
 import { useEffect } from "react";
@@ -69,6 +71,7 @@ function App() {
         <Route path="departures/new" element={<CompanyAddDeparturePage />} />
         <Route path="departures/:id/edit" element={<CompanyEditDeparturePage />} />
         <Route path="bookings" element={<CompanyBookingsPage />} />
+        <Route path="reviews" element={<CompanyReviewsPage />} />
         <Route path="settings" element={<CompanySettingsPage />} />
       </Route>
 
@@ -76,6 +79,7 @@ function App() {
         <Route index element={<AdminDashboardPage />} />
         <Route path="companies" element={<AdminCompaniesPage />} />
         <Route path="destinations" element={<AdminDestinationsPage />} />
+        <Route path="reviews" element={<AdminReviewsPage />} />
         <Route path="messages" element={<AdminContactMessagesPage />} />
       </Route>
     </Routes>
