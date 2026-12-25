@@ -10,6 +10,7 @@ import {
   Menu,
   X,
   Settings,
+  Star,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -42,6 +43,7 @@ export default function CompanyLayout({ children }: { children: React.ReactNode 
     { path: "/company/tours", icon: Globe, label: "Quản lý Tour" },
     { path: "/company/departures", icon: Calendar, label: "Quản lý Lịch khởi hành" },
     { path: "/company/bookings", icon: BookOpen, label: "Quản lý Đặt tour" },
+    { path: "/company/reviews", icon: Star, label: "Đánh giá của khách" },
   ];
 
   const isActive = (path: string, exact?: boolean) => {

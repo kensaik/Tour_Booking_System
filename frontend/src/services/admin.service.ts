@@ -57,6 +57,18 @@ export const AdminService = {
     return response.data;
   },
 
+  getReviews: async (page = 1, is_hidden?: boolean) => {
+    const response = await api.get("/admin/reviews", {
+      params: { page, page_size: 20, is_hidden },
+    });
+    return response.data;
+  },
+
+  setReviewHidden: async (id: number, is_hidden: boolean) => {
+    const response = await api.put(`/admin/reviews/${id}`, { is_hidden });
+    return response.data;
+  },
+
   getStats: async () => {
     const response = await api.get("/admin/stats");
     return response.data;

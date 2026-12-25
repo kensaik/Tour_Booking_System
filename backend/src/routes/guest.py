@@ -5,7 +5,7 @@ from marshmallow import ValidationError
 from src.extensions import db
 from src.models.user import User
 from src.serializers.booking_schema import BookingSchema, PaymentSchema
-from src.serializers.review_schema import ReviewSchema
+from src.serializers.review_schema import OwnReviewSchema, ReviewSchema
 from src.services.cancellation_service import CancellationService
 from src.services.guest_service import GuestService
 from src.services.review_service import ReviewService
@@ -117,7 +117,7 @@ def save_review(id):
     result = ReviewService.save_review(get_current_guest_id(), id, data)
     if "error" in result:
         return jsonify(error="Bad Request", message=result["error"]), result["status"]
-    return jsonify(review=ReviewSchema().dump(result["review"])), 200
+    return jsonify(review=OwnReviewSchema().dump(result["review"])), 200
 
 
 @guest_bp.route("/payments", methods=["POST"])
