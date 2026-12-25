@@ -132,7 +132,7 @@ Chỉ thêm `ssl_ca`. Nếu thêm cả `ssl_verify_cert` và `ssl_verify_identit
 
 ### Bước 2: Tạo bảng và tài khoản admin đầu tiên
 
-Render miễn phí không có cửa sổ lệnh, nên chạy từ máy của bạn, trong thư mục `backend` đã cài thư viện. Tạm đặt `DATABASE_URL` trong `backend/.env` trỏ tới database trên mạng. Trên Windows, thay phần sau `ssl_ca=` bằng đường dẫn do lệnh `python -m certifi` in ra, đổi `\` thành `/`.
+Render miễn phí không có cửa sổ lệnh, nên chạy từ máy của bạn, trong thư mục `backend` đã cài thư viện. Tạm sửa `backend/.env`: `DATABASE_URL` trỏ tới database trên mạng, và thêm `BCRYPT_ROUNDS=12` để mật khẩu admin được mã hóa đủ mạnh (mặc định khi chạy trên máy là mức yếu, chỉ hợp để thử). Trên Windows, thay phần sau `ssl_ca=` bằng đường dẫn do lệnh `python -m certifi` in ra, đổi `\` thành `/`.
 
 Tạo bảng:
 
@@ -146,7 +146,7 @@ Tạo admin (lệnh sẽ hỏi email và mật khẩu, mật khẩu không hiệ
 python -c "from getpass import getpass; from src import create_app; from src.extensions import db; from src.models.user import User; from src.utils.auth import hash_password; app=create_app(); ctx=app.app_context(); ctx.push(); db.session.add(User(email=input('Email: '), password_hash=hash_password(getpass('Mat khau: ')), role='ADMIN')); db.session.commit(); print('Da tao admin')"
 ```
 
-Không chạy `python -m database.seed` trên database thật: lệnh đó tạo tài khoản có mật khẩu đã công khai trong README. Xong thì trả `DATABASE_URL` trong `.env` về database trên máy.
+Không chạy `python -m database.seed` trên database thật: lệnh đó tạo tài khoản có mật khẩu đã công khai trong README. Xong thì trả `backend/.env` về như cũ.
 
 ### Bước 3: Backend trên Render
 
