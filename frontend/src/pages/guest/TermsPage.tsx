@@ -22,6 +22,7 @@ const SECTIONS = [
       "Bạn tự hủy đơn được trong trang chi tiết đơn, trước giờ khởi hành. Đơn chưa thanh toán được hủy miễn phí. Đơn đã thanh toán chịu phí theo số ngày còn lại trước ngày đi, tính trên tổng tiền tour:",
       ...CANCELLATION_FEES.map((tier) => `${tier.when}: ${tier.percent}%.`),
       "Phí hủy không vượt quá số tiền bạn đã trả. Bạn thấy số tiền được hoàn trước khi xác nhận hủy. Công ty tổ chức tour chịu trách nhiệm hoàn khoản này cho bạn.",
+      "Nếu công ty hủy đơn, bạn không mất phí và được hoàn toàn bộ số tiền đã trả.",
     ],
   },
   {

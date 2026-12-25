@@ -7,6 +7,7 @@ from src.models.tour import Departure
 from src.utils.local_time import vietnam_now
 
 # (minimum days before departure, fee as % of the tour price), longest first.
+# Every fee is above 0: BookingCancellation.cancelled_by relies on it.
 # The web app shows the same table: frontend/src/lib/cancellation.ts
 CANCELLATION_FEES = ((15, 10), (8, 50), (6, 70), (0, 100))
 
@@ -50,6 +51,11 @@ class CancellationService:
         }
 
     @staticmethod
+    def _locked_paid_amount(booking):
+        payments = booking.payments.filter_by(status="SUCCESS").with_for_update()
+        return sum(p.amount for p in payments)
+
+    @staticmethod
     def get_quote(guest_id, booking_id):
         booking = db.session.get(Booking, booking_id)
         if not booking or booking.guest_id != guest_id:
@@ -69,8 +75,9 @@ class CancellationService:
         if not booking or booking.guest_id != guest_id:
             return {"error": "Booking not found or access denied", "status": 404}
 
-        payments = booking.payments.filter_by(status="SUCCESS").with_for_update()
-        quote = CancellationService._quote(booking, sum(p.amount for p in payments))
+        quote = CancellationService._quote(
+            booking, CancellationService._locked_paid_amount(booking)
+        )
         if not quote["can_cancel"]:
             db.session.rollback()
             return {"error": quote["error"], "status": 400}
@@ -111,6 +118,22 @@ class CancellationService:
             print(f"Cancellation notification error: {e}")
 
         return {"booking": booking, "status": 200}
+
+    @staticmethod
+    def record_company_cancellation(booking):
+        """The company called it off, so the guest gets back all they paid.
+
+        The caller holds the lock on the booking and commits.
+        """
+        paid_amount = CancellationService._locked_paid_amount(booking)
+        if paid_amount > 0:
+            booking.cancellation = BookingCancellation(
+                paid_amount=paid_amount,
+                fee_percent=0,
+                fee_amount=0,
+                refund_amount=paid_amount,
+                refund_status=RefundStatus.PENDING,
+            )
 
     @staticmethod
     def lock_cancellation(booking_id):

@@ -14,6 +14,7 @@ class PaymentSchema(Schema):
 
 
 class CancellationSchema(Schema):
+    cancelled_by = fields.Str()
     paid_amount = fields.Float()
     fee_percent = fields.Int()
     fee_amount = fields.Float()

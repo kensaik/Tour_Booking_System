@@ -35,13 +35,18 @@ export default function CompanyDashboardPage() {
   const tours: Tour[] = toursData?.tours || [];
   const departures: Departure[] = departuresData?.departures || [];
 
-  const totalRevenue = bookings
+  const paidRevenue = bookings
     .filter(
       (booking) =>
         hasStatus(booking.payment_status, "fully_paid", "deposit_paid") &&
         hasStatus(booking.booking_status, "confirmed"),
     )
     .reduce((sum: number, booking) => sum + booking.total_price, 0);
+  const keptFees = bookings.reduce(
+    (sum: number, booking) => sum + (booking.cancellation?.fee_amount ?? 0),
+    0,
+  );
+  const totalRevenue = paidRevenue + keptFees;
   const totalBookings = bookings.length;
   const totalCustomers = new Set(bookings.map((booking) => booking.guest_id)).size;
   const activeTours = tours.filter((tour) => hasStatus(tour.status, "active", "approved")).length;

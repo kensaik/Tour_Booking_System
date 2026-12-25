@@ -125,6 +125,25 @@ describe("CompanyDashboardPage", () => {
     expect(await screen.findByText(/Tổng doanh thu/i)).toBeInTheDocument();
   });
 
+  it("adds the fees kept from cancelled bookings to the revenue", async () => {
+    const cancelled = {
+      ...mockBookingsData.bookings[1],
+      id: 3,
+      booking_status: "CANCELLED",
+      cancellation: { fee_amount: 300000 },
+    };
+    vi.mocked(CompanyService.getCompanyBookings).mockResolvedValue({
+      bookings: [...mockBookingsData.bookings, cancelled],
+    });
+    vi.mocked(CompanyService.getMyTours).mockResolvedValue(mockToursData);
+    vi.mocked(CompanyService.getCompanyDepartures).mockResolvedValue(mockDeparturesData);
+
+    renderWithProviders(<DashboardPage />);
+
+    const card = (await screen.findByText(/Tổng doanh thu/i)).parentElement!;
+    await waitFor(() => expect(card).toHaveTextContent("5.300.000đ"));
+  });
+
   it("displays total bookings count", async () => {
     vi.mocked(CompanyService.getCompanyBookings).mockResolvedValue(mockBookingsData);
     vi.mocked(CompanyService.getMyTours).mockResolvedValue(mockToursData);

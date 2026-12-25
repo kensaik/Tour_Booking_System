@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from src.constants import BookingStatus, TourStatus, UserRole
+from src.constants import TourStatus, UserRole
 from src.extensions import db
 
 
@@ -45,23 +45,9 @@ class CompanyProfile(db.Model):
 
     @property
     def total_revenue(self):
-        from src.models.booking import Booking, Payment
-        from src.models.tour import Departure, Tour
+        from src.services.revenue_service import get_revenue
 
-        revenue = (
-            db.session.query(db.func.sum(Payment.amount))
-            .join(Booking, Payment.booking_id == Booking.id)
-            .join(Departure, Booking.departure_id == Departure.id)
-            .join(Tour, Departure.tour_id == Tour.id)
-            .filter(
-                Tour.company_id == self.id,
-                Booking.booking_status == BookingStatus.CONFIRMED,
-                Payment.status == "SUCCESS",
-            )
-            .scalar()
-            or 0
-        )
-        return float(revenue)
+        return get_revenue(company_id=self.id)
 
     @property
     def tours_count(self):

@@ -121,4 +121,33 @@ describe("cancelling a booking", () => {
     expect(screen.queryByText("Bạn được hoàn")).not.toBeInTheDocument();
     expect(GuestService.cancelBooking).not.toHaveBeenCalled();
   });
+
+  it("says when it was the company that cancelled", async () => {
+    vi.mocked(GuestService.getBookingDetail).mockResolvedValue({
+      booking: {
+        ...booking,
+        booking_status: "CANCELLED",
+        cancellation: {
+          cancelled_by: "COMPANY",
+          paid_amount: 2000000,
+          fee_percent: 0,
+          fee_amount: 0,
+          refund_amount: 2000000,
+          refund_status: "PENDING",
+          cancelled_at: "2026-12-25T00:00:00",
+        },
+      },
+    });
+    renderWithProviders(
+      <Routes>
+        <Route path="/bookings/:id" element={<BookingDetailPage />} />
+      </Routes>,
+      { route: "/bookings/7" },
+    );
+
+    expect(await screen.findByText(/công ty đã hủy đơn này/i)).toBeInTheDocument();
+    expect(screen.queryByText("Bạn đã hủy đơn này")).not.toBeInTheDocument();
+    expect(screen.queryByText("Phí hủy")).not.toBeInTheDocument();
+    expect(screen.getByText("Chờ công ty hoàn tiền")).toBeInTheDocument();
+  });
 });

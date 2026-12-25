@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 
 import pytest
 from tests.conftest import (
+    make_admin,
     make_booking,
     make_company,
     make_departure,
@@ -13,6 +14,7 @@ from tests.conftest import (
 from src.constants import BookingStatus, PaymentStatus
 from src.extensions import db
 from src.services import cancellation_service
+from src.services.cancellation_service import CANCELLATION_FEES
 
 NOW = datetime(2027, 3, 1, 22, 30)
 
@@ -215,3 +217,91 @@ def test_cancelled_booking_cannot_be_paid(client, auth_client):
         },
     )
     assert resp.status_code == 400
+
+
+def _company_sets(auth_client, company, booking, status):
+    return auth_client(company).put(
+        f"/api/company/bookings/{booking.id}/status", json={"booking_status": status}
+    )
+
+
+@pytest.mark.parametrize("status", [BookingStatus.PENDING, BookingStatus.CONFIRMED])
+@pytest.mark.parametrize(("days", "paid"), [(20, 2_000_000), (1, 600_000)])
+def test_company_cancelling_a_paid_booking_owes_everything_back(
+    client, auth_client, days, paid, status
+):
+    company, guest, departure, booking = _booking(days=days, paid=paid, status=status)
+    resp = _company_sets(auth_client, company, booking, BookingStatus.CANCELLED)
+    assert resp.status_code == 200
+    db.session.refresh(departure)
+    assert departure.available_seats == 10
+
+    url = f"/api/guest/bookings/{booking.id}"
+    cancellation = auth_client(guest).get(url).get_json()["booking"]["cancellation"]
+    assert cancellation["cancelled_by"] == "COMPANY"
+    assert cancellation["fee_amount"] == 0
+    assert cancellation["refund_amount"] == paid
+    assert cancellation["refund_status"] == "PENDING"
+
+    refund_url = f"/api/company/bookings/{booking.id}/refund"
+    assert auth_client(company).put(refund_url).status_code == 200
+    data = auth_client(guest).get(url).get_json()["booking"]
+    assert data["payment_status"] == PaymentStatus.REFUNDED
+    assert data["cancellation"]["refund_status"] == "REFUNDED"
+    assert auth_client(company).put(refund_url).status_code == 400
+
+
+def test_company_cancelling_twice_records_one_refund(client, auth_client):
+    company, _, departure, booking = _booking()
+    for _ in range(2):
+        resp = _company_sets(auth_client, company, booking, BookingStatus.CANCELLED)
+        assert resp.status_code == 200
+    db.session.refresh(departure)
+    assert departure.available_seats == 10
+    assert booking.cancellation.refund_amount == 2_000_000
+
+
+def test_company_cannot_reopen_a_booking_it_must_refund(client, auth_client):
+    company, _, departure, booking = _booking()
+    _company_sets(auth_client, company, booking, BookingStatus.CANCELLED)
+    resp = _company_sets(auth_client, company, booking, BookingStatus.CONFIRMED)
+    assert resp.status_code == 400
+    assert "hoàn tiền" in resp.get_json()["message"]
+    db.session.refresh(departure)
+    assert departure.available_seats == 10
+
+
+def test_company_can_still_reopen_an_unpaid_booking(client, auth_client):
+    company, _, departure, booking = _booking(paid=0)
+    _company_sets(auth_client, company, booking, BookingStatus.CANCELLED)
+    assert booking.cancellation is None
+    resp = _company_sets(auth_client, company, booking, BookingStatus.CONFIRMED)
+    assert resp.status_code == 200
+    db.session.refresh(departure)
+    assert departure.available_seats == 8
+
+
+def test_who_cancelled_is_told_apart_by_the_fee(client, auth_client):
+    assert all(percent > 0 for _, percent in CANCELLATION_FEES)
+    for paid in (0, 600_000):
+        _, guest, _, booking = _booking(days=20, paid=paid)
+        refund = 400_000 if paid else 0
+        auth_client(guest).post(_url(booking), json={"refund_amount": refund})
+        assert booking.cancellation.cancelled_by == "GUEST"
+
+
+def test_kept_fees_count_as_revenue(client, auth_client):
+    company, guest, _, booking = _booking(days=10)
+    profile = company.company_profile
+    assert profile.total_revenue == 2_000_000
+    auth_client(guest).post(_url(booking), json={"refund_amount": 1_000_000})
+    assert profile.total_revenue == 1_000_000
+    auth_client(company).put(f"/api/company/bookings/{booking.id}/refund")
+    assert profile.total_revenue == 1_000_000
+
+    other, _, _, other_booking = _booking()
+    _company_sets(auth_client, other, other_booking, BookingStatus.CANCELLED)
+    assert other.company_profile.total_revenue == 0
+
+    stats = auth_client(make_admin()).get("/api/admin/stats").get_json()
+    assert stats["total_revenue"] == 1_000_000

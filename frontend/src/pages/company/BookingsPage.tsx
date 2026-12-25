@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CompanyService } from "@/services/company.service";
 import { formatPrice, formatDate } from "@/lib/format";
 import { BOOKING_STATUS, PAYMENT_STATUS, hasStatus } from "@/lib/status";
-import { refundLabel, type BookingCancellation } from "@/lib/cancellation";
+import { cancelledByCompany, refundLabel, type BookingCancellation } from "@/lib/cancellation";
 import { downloadCsv } from "@/lib/csv";
 import StatusBadge from "@/components/ui/StatusBadge";
 import Modal from "@/components/ui/Modal";
@@ -80,14 +80,27 @@ export default function CompanyBookingsPage() {
     return matchesSearch && matchesStatus && matchesPayment;
   });
 
+  const cancellingPaidBooking = bookings.some(
+    (booking) =>
+      booking.id === confirmCancelId &&
+      hasStatus(booking.payment_status, "fully_paid", "deposit_paid"),
+  );
+
   const handleUpdateStatus = async (id: number, status: string) => {
     try {
       await CompanyService.updateBookingStatus(id, status);
+      const { data } = await refetch();
+      const updated = data?.bookings?.find((booking: Booking) => booking.id === id);
+      const owesRefund = hasStatus(updated?.cancellation?.refund_status, "pending");
       setToast({
-        message: status === "confirmed" ? "Xác nhận đơn thành công" : "Đã hủy đơn đặt tour",
+        message:
+          status === "confirmed"
+            ? "Xác nhận đơn thành công"
+            : owesRefund
+              ? "Đã hủy đơn. Bạn cần hoàn tiền cho khách."
+              : "Đã hủy đơn đặt tour",
         type: "success",
       });
-      refetch();
     } catch {
       setToast({ message: "Lỗi khi cập nhật trạng thái", type: "error" });
     } finally {
@@ -327,7 +340,11 @@ export default function CompanyBookingsPage() {
       <ConfirmModal
         isOpen={!!confirmCancelId}
         title="Xác nhận hủy đơn"
-        message="Bạn có chắc chắn muốn hủy đơn đặt tour này không? Hành động này sẽ hoàn lại chỗ trống cho tour."
+        message={`Bạn có chắc chắn muốn hủy đơn đặt tour này không? Hành động này sẽ hoàn lại chỗ trống cho tour.${
+          cancellingPaidBooking
+            ? " Khách đã trả tiền nên công ty phải hoàn lại toàn bộ, và đơn không mở lại được."
+            : ""
+        }`}
         onConfirm={() => confirmCancelId && handleUpdateStatus(confirmCancelId, "cancelled")}
         onClose={() => setConfirmCancelId(null)}
         type="danger"
@@ -402,18 +419,21 @@ export default function CompanyBookingsPage() {
             {viewingBooking.cancellation && (
               <div className="border border-outline-variant p-5 rounded-2xl space-y-2 text-sm">
                 <p className="font-bold">
-                  Khách đã hủy ngày {formatDate(`${viewingBooking.cancellation.cancelled_at}Z`)}
+                  {cancelledByCompany(viewingBooking.cancellation) ? "Công ty" : "Khách"} đã hủy
+                  ngày {formatDate(`${viewingBooking.cancellation.cancelled_at}Z`)}
                 </p>
                 <div className="flex justify-between">
                   <span className="text-on-surface-variant">Khách đã trả</span>
                   <span>{formatPrice(viewingBooking.cancellation.paid_amount)}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-on-surface-variant">
-                    Phí hủy {viewingBooking.cancellation.fee_percent}%
-                  </span>
-                  <span>{formatPrice(viewingBooking.cancellation.fee_amount)}</span>
-                </div>
+                {!cancelledByCompany(viewingBooking.cancellation) && (
+                  <div className="flex justify-between">
+                    <span className="text-on-surface-variant">
+                      Phí hủy {viewingBooking.cancellation.fee_percent}%
+                    </span>
+                    <span>{formatPrice(viewingBooking.cancellation.fee_amount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between font-bold">
                   <span>Cần hoàn cho khách</span>
                   <span className="text-primary">

@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { GuestService } from "@/services/guest.service";
 import { formatPrice, formatDate } from "@/lib/format";
 import { canPayBooking } from "@/lib/status";
-import { canCancelBooking, refundLabel } from "@/lib/cancellation";
+import { canCancelBooking, cancelledByCompany, refundLabel } from "@/lib/cancellation";
 import CancelBookingModal from "@/components/ui/CancelBookingModal";
 import ReviewModal from "@/components/ui/ReviewModal";
 import Stars from "@/components/ui/Stars";
@@ -189,13 +189,19 @@ export default function BookingDetailPage() {
 
               {booking.cancellation && (
                 <div className="space-y-3 border-t border-outline-variant pt-4 text-sm">
-                  <p className="font-semibold text-on-surface">Bạn đã hủy đơn này</p>
-                  <div className="flex justify-between gap-4">
-                    <span className="text-on-surface-variant">Phí hủy</span>
-                    <span className="font-medium">
-                      {formatPrice(booking.cancellation.fee_amount)}
-                    </span>
-                  </div>
+                  <p className="font-semibold text-on-surface">
+                    {cancelledByCompany(booking.cancellation)
+                      ? "Công ty đã hủy đơn này, bạn được hoàn toàn bộ số tiền đã trả"
+                      : "Bạn đã hủy đơn này"}
+                  </p>
+                  {!cancelledByCompany(booking.cancellation) && (
+                    <div className="flex justify-between gap-4">
+                      <span className="text-on-surface-variant">Phí hủy</span>
+                      <span className="font-medium">
+                        {formatPrice(booking.cancellation.fee_amount)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between gap-4">
                     <span className="text-on-surface-variant">Số tiền hoàn</span>
                     <span className="font-medium">
