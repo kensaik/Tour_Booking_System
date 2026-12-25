@@ -137,3 +137,4 @@ docker compose exec backend python -m database.seed
 - [Performance Results](docs/performance-results-log.md) · [Performance Bottleneck](docs/performance-bottleneck-log.md)
 - [Automation Test Report](docs/automation/automation-test-report.md)
 - [Weekly Reports](docs/weekly-reports/)
+- [Những việc còn lại](docs/remaining-work.md)
