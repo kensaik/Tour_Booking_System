@@ -1,9 +1,8 @@
-from flask import current_app
-
 from src.constants import BookingStatus, TourStatus
 from src.extensions import db
 from src.models.tour import Destination
 from src.models.user import CompanyProfile, User
+from src.services.cloudinary_service import ImageUploadError, upload_image
 from src.utils.query_helpers import build_envelope_or_list, to_bool
 
 
@@ -13,35 +12,27 @@ class AdminService:
         return Destination.query.all()
 
     @staticmethod
-    def _upload_image(image_data: str) -> str:
-        """Upload ảnh lên Cloudinary, trả về URL. Nếu lỗi hoặc chưa config thì trả về data gốc."""
-        if not image_data or not image_data.startswith("data:image"):
+    def _upload_image(image_data):
+        """Đưa ảnh vừa chọn lên Cloudinary, trả về URL. Giá trị khác giữ nguyên."""
+        if not image_data or not image_data.startswith("data:"):
             return image_data
-
-        if not current_app.config.get("CLOUDINARY_ENABLED"):
-            return image_data
-
-        try:
-            from src.services.cloudinary_service import upload_image
-
-            result = upload_image(image_data, folder="tour_booking/destinations")
-            if result and "url" in result:
-                return result["url"]
-        except Exception as e:
-            print(f"Image upload error: {e}")
-        return image_data
+        return upload_image(image_data, folder="tour_booking/destinations")["url"]
 
     @staticmethod
     def create_destination(data):
         name = data.get("name")
         description = data.get("description", "")
-        image_url = AdminService._upload_image(data.get("image_url"))
 
         if not name:
             return {"error": "Destination name is required", "status": 400}
 
         if Destination.query.filter_by(name=name).first():
             return {"error": "Destination name already exists", "status": 400}
+
+        try:
+            image_url = AdminService._upload_image(data.get("image_url"))
+        except ImageUploadError as e:
+            return {"error": e.message, "status": e.status}
 
         new_dest = Destination(name=name, description=description, image_url=image_url)
         db.session.add(new_dest)
@@ -59,13 +50,22 @@ class AdminService:
             existing = Destination.query.filter_by(name=name).first()
             if existing and existing.id != dest_id:
                 return {"error": "Destination name already exists", "status": 400}
+
+        # The form sends the current image back when only the text was edited.
+        image_url = data.get("image_url", destination.image_url)
+        if image_url != destination.image_url:
+            try:
+                image_url = AdminService._upload_image(image_url)
+            except ImageUploadError as e:
+                return {"error": e.message, "status": e.status}
+
+        if name:
             destination.name = name
 
         if "description" in data:
             destination.description = data.get("description")
 
-        if "image_url" in data:
-            destination.image_url = AdminService._upload_image(data.get("image_url"))
+        destination.image_url = image_url
 
         db.session.commit()
         return {"destination": destination, "status": 200}

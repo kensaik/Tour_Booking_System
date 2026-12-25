@@ -2,6 +2,10 @@
 
 Flask + SQLAlchemy + JWT API. See repo root `README.md` for full project overview.
 
+## Cloudinary and email
+
+Environment variables, and how to check them after filling them in: [docs/cloudinary-email.md](../docs/cloudinary-email.md).
+
 ## Tests
 
 ### Unit + Integration (Tier A + Tier B)

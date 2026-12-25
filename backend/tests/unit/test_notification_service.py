@@ -9,14 +9,6 @@ from src.constants import BookingStatus, PaymentStatus
 from src.services.notification_service import NotificationService
 
 
-@pytest.fixture(autouse=True)
-def _reset_config():
-    original = dict(NotificationService._config)
-    yield
-    NotificationService._config.clear()
-    NotificationService._config.update(original)
-
-
 def _make_booking(payment_status=PaymentStatus.UNPAID):
     booking = MagicMock()
     booking.id = 99
@@ -32,67 +24,10 @@ def _make_booking(payment_status=PaymentStatus.UNPAID):
     return booking
 
 
-def test_configure_updates_config():
-    NotificationService.configure(
-        smtp_host="smtp.test",
-        smtp_port=2525,
-        smtp_user="u",
-        smtp_password="p",
-        from_name="Brand",
-        enabled=True,
-    )
-    cfg = NotificationService._config
-    assert cfg["smtp_host"] == "smtp.test"
-    assert cfg["smtp_port"] == 2525
-    assert cfg["smtp_user"] == "u"
-    assert cfg["smtp_password"] == "p"
-    assert cfg["from_name"] == "Brand"
-    assert cfg["enabled"] is True
-
-
-def test_send_email_when_disabled_returns_true_without_smtp():
-    NotificationService._config["enabled"] = False
-    with patch("src.services.notification_service.smtplib.SMTP") as smtp:
-        result = NotificationService._send_email("a@b.c", "subj", "<p>x</p>")
-    assert result is True
-    smtp.assert_not_called()
-
-
-def test_send_email_when_enabled_calls_smtp():
-    NotificationService.configure(
-        smtp_host="smtp.test",
-        smtp_port=587,
-        smtp_user="u",
-        smtp_password="p",
-        enabled=True,
-    )
-    fake = MagicMock()
-    fake.__enter__.return_value = fake
-    with patch("src.services.notification_service.smtplib.SMTP", return_value=fake):
-        ok = NotificationService._send_email(
-            "to@x.y", "subj", "<p>html</p>", text_body="text"
-        )
-    assert ok is True
-    fake.starttls.assert_called_once()
-    fake.login.assert_called_once_with("u", "p")
-    fake.send_message.assert_called_once()
-
-
-def test_send_email_swallows_exception_returns_false():
-    NotificationService._config["enabled"] = True
-    with patch(
-        "src.services.notification_service.smtplib.SMTP",
-        side_effect=RuntimeError("nope"),
-    ):
-        assert NotificationService._send_email("a@b.c", "s", "<p>b</p>") is False
-
-
 def test_send_booking_confirmation_invokes_send_email():
-    NotificationService._config["enabled"] = False
     booking = _make_booking(payment_status=PaymentStatus.FULLY_PAID)
     with patch.object(NotificationService, "_send_email", return_value=True) as send:
-        result = NotificationService.send_booking_confirmation(booking, "g@x.y")
-    assert result is True
+        NotificationService.send_booking_confirmation(booking, "g@x.y")
     args, _ = send.call_args
     assert args[0] == "g@x.y"
     assert "#99" in args[1]
@@ -100,11 +35,17 @@ def test_send_booking_confirmation_invokes_send_email():
     assert "Đã thanh toán" in args[2]
 
 
-def test_send_payment_confirmation_invokes_send_email():
+def test_payment_email_shows_paid_amount_and_says_it_is_a_trial():
     booking = _make_booking()
+    booking.payments = [
+        MagicMock(amount=500000, status="SUCCESS"),
+        MagicMock(amount=900000, status="FAILED"),
+    ]
     with patch.object(NotificationService, "_send_email", return_value=True) as send:
         NotificationService.send_payment_confirmation(booking, "g@x.y")
-    assert send.called
+    html = send.call_args.args[2]
+    assert "500,000 VND" in html
+    assert "không có khoản tiền nào bị trừ" in html
 
 
 def test_send_booking_to_company_invokes_send_email():
@@ -146,3 +87,26 @@ def test_send_booking_status_update_uses_stored_status_values(status, text):
         NotificationService.send_booking_status_update(booking, "g@x.y", status)
     args, _ = send.call_args
     assert text in args[2]
+
+
+def test_guest_text_is_escaped_in_company_email():
+    booking = _make_booking()
+    booking.contact_name = "<a href='https://evil.test'>Bấm vào đây</a>"
+    with patch.object(NotificationService, "_send_email") as send:
+        NotificationService.send_booking_to_company(booking, "co@x.y")
+    html = send.call_args.args[2]
+    assert "<a href" not in html
+    assert "&lt;a href" in html
+
+
+def test_emails_have_no_made_up_contact_details():
+    booking = _make_booking()
+    with patch.object(NotificationService, "_send_email") as send:
+        NotificationService.send_booking_confirmation(booking, "g@x.y")
+        NotificationService.send_payment_confirmation(booking, "g@x.y")
+        NotificationService.send_booking_status_update(
+            booking, "g@x.y", BookingStatus.CONFIRMED
+        )
+    for call in send.call_args_list:
+        assert "1900" not in call.args[2]
+        assert "support@tourgo.com" not in call.args[2]

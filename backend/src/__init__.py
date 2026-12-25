@@ -38,7 +38,7 @@ def create_app(config_class=Config):
 
     from src.services.cloudinary_service import configure_cloudinary
 
-    configure_cloudinary()
+    configure_cloudinary(app)
 
     import src.models
 
@@ -59,5 +59,9 @@ def create_app(config_class=Config):
     app.register_blueprint(public_bp)
     app.register_blueprint(guest_bp)
     app.register_blueprint(upload_bp)
+
+    from src.cli import register_commands
+
+    register_commands(app)
 
     return app

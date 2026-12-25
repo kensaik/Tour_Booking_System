@@ -40,4 +40,7 @@ api.interceptors.response.use(
   },
 );
 
+// Images pass through the backend to Cloudinary, which can take longer than 10 seconds.
+export const UPLOAD_TIMEOUT = 60000;
+
 export default api;

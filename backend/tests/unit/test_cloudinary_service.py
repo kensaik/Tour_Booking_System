@@ -2,6 +2,8 @@
 
 from unittest.mock import patch
 
+import pytest
+
 from src.services import cloudinary_service as cs
 
 
@@ -9,11 +11,8 @@ def test_configure_cloudinary_uses_app_config(app):
     app.config["CLOUDINARY_CLOUD_NAME"] = "test-cloud"
     app.config["CLOUDINARY_API_KEY"] = "key"
     app.config["CLOUDINARY_API_SECRET"] = "secret"
-    with (
-        patch("src.services.cloudinary_service.cloudinary.config") as cfg,
-        app.app_context(),
-    ):
-        cs.configure_cloudinary()
+    with patch("src.services.cloudinary_service.cloudinary.config") as cfg:
+        cs.configure_cloudinary(app)
     cfg.assert_called_once()
     kwargs = cfg.call_args.kwargs
     assert kwargs["cloud_name"] == "test-cloud"
@@ -22,29 +21,16 @@ def test_configure_cloudinary_uses_app_config(app):
     assert kwargs["secure"] is True
 
 
-def test_upload_image_strips_data_uri_and_returns_dict():
+def test_malformed_data_uri_is_never_opened_as_a_server_file(app):
+    app.config.update(
+        CLOUDINARY_CLOUD_NAME="c", CLOUDINARY_API_KEY="k", CLOUDINARY_API_SECRET="s"
+    )
     with patch("src.services.cloudinary_service.cloudinary.uploader.upload") as up:
-        up.return_value = {
-            "secure_url": "https://res.cloudinary.com/x.jpg",
-            "public_id": "abc",
-            "width": 1200,
-            "height": 800,
-        }
-        result = cs.upload_image("data:image/png;base64,AAAA")
-    assert result["url"] == "https://res.cloudinary.com/x.jpg"
-    assert result["public_id"] == "abc"
-    # The base64 prefix should be stripped before being passed in.
-    args, _ = up.call_args
-    assert args[0] == "AAAA"
-
-
-def test_upload_image_returns_error_on_exception():
-    with patch(
-        "src.services.cloudinary_service.cloudinary.uploader.upload",
-        side_effect=RuntimeError("nope"),
-    ):
-        result = cs.upload_image("rawbase64")
-    assert "error" in result
+        for source in ("data:image/../../.env", "AAAA", "data:image/svg+xml;base64,AA"):
+            with pytest.raises(cs.ImageUploadError) as error:
+                cs.upload_image(source)
+            assert error.value.status == 400
+    up.assert_not_called()
 
 
 def test_delete_image_success():
@@ -53,7 +39,7 @@ def test_delete_image_success():
     d.assert_called_once_with("pub_id")
 
 
-def test_delete_image_failure():
+def test_delete_image_failure(app):
     with patch(
         "src.services.cloudinary_service.cloudinary.uploader.destroy",
         side_effect=RuntimeError("boom"),

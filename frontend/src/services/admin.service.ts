@@ -1,4 +1,4 @@
-import api from "./api";
+import api, { UPLOAD_TIMEOUT } from "./api";
 
 export const AdminService = {
   getDestinations: async () => {
@@ -7,12 +7,14 @@ export const AdminService = {
   },
 
   createDestination: async (data: Record<string, unknown>) => {
-    const response = await api.post("/admin/destinations", data);
+    const response = await api.post("/admin/destinations", data, { timeout: UPLOAD_TIMEOUT });
     return response.data;
   },
 
   updateDestination: async (id: number | string, data: Record<string, unknown>) => {
-    const response = await api.put(`/admin/destinations/${id}`, data);
+    const response = await api.put(`/admin/destinations/${id}`, data, {
+      timeout: UPLOAD_TIMEOUT,
+    });
     return response.data;
   },
 
